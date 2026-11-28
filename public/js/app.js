@@ -718,7 +718,7 @@ async function loadAdminReview() {
             <div class="table-actions">
               <button class="btn btn-success btn-sm" onclick="openApproveModal(${p.permit_id}, '${escapeHTML(p.registration_number)}', '${escapeHTML(p.zone_name)}')">&#10004; Approve</button>
               <button class="btn btn-danger btn-sm" onclick="openRejectModal(${p.permit_id}, '${escapeHTML(p.registration_number)}')">&#10006; Reject</button>
-              <button class="btn btn-outline btn-sm" onclick="navigateTo('permit-pass', { permitId: ${p.permit_id} })">View</button>
+              <button class="btn btn-outline btn-sm" onclick="openViewPermitModal(${p.permit_id})">View</button>
             </div>
           </td>
         `;
@@ -1557,6 +1557,78 @@ function openRejectModal(permitId, regNumber) {
   document.getElementById('reject_vehicle_text').textContent = regNumber;
   document.getElementById('reject_reason').value = '';
   openModal('modal-reject');
+}
+
+// Permit Application Details Pop-up Modal
+let currentViewPermit = null;
+
+async function openViewPermitModal(permitId) {
+  try {
+    const res = await fetch(`/api/permits/${permitId}`);
+    const p = await res.json();
+    if (!res.ok || p.error) throw new Error(p.error || 'Failed to fetch permit details');
+
+    currentViewPermit = p;
+
+    document.getElementById('vp_modal_permit_num').textContent = `#PK-${String(p.permit_id).padStart(5, '0')}`;
+
+    const badge = document.getElementById('vp_modal_status_badge');
+    badge.className = `badge ${getStatusBadgeClass(p.permit_status)}`;
+    badge.textContent = p.permit_status;
+
+    document.getElementById('vp_modal_plate').textContent = p.registration_number;
+    document.getElementById('vp_modal_model').textContent = `${p.model || ''} • ${p.vehicle_type || ''}`;
+    document.getElementById('vp_modal_zone').textContent = p.zone_name;
+    document.getElementById('vp_modal_location').textContent = p.location || '-';
+    document.getElementById('vp_modal_fee').textContent = `Fee: RS ${formatFee(p.permit_fee)}`;
+
+    document.getElementById('vp_modal_owner_name').textContent = p.owner_name;
+    document.getElementById('vp_modal_owner_phone').textContent = p.phone_number;
+    document.getElementById('vp_modal_owner_email').textContent = p.email;
+    document.getElementById('vp_modal_owner_address').textContent = p.address;
+
+    document.getElementById('vp_modal_app_date').textContent = p.application_date || '-';
+    document.getElementById('vp_modal_issue_date').textContent = p.issue_date || 'Pending Approval';
+    document.getElementById('vp_modal_expiry_date').textContent = p.expiry_date || 'Pending Approval';
+    document.getElementById('vp_modal_remarks').textContent = p.remarks || 'No remarks provided.';
+
+    const actionsContainer = document.getElementById('vp_modal_action_buttons');
+    actionsContainer.innerHTML = '';
+
+    if (p.permit_status === 'PENDING') {
+      const approveBtn = document.createElement('button');
+      approveBtn.className = 'btn btn-success btn-sm';
+      approveBtn.innerHTML = '&#10004; Approve';
+      approveBtn.onclick = () => {
+        closeModal('modal-view-permit');
+        openApproveModal(p.permit_id, p.registration_number, p.zone_name);
+      };
+
+      const rejectBtn = document.createElement('button');
+      rejectBtn.className = 'btn btn-danger btn-sm';
+      rejectBtn.innerHTML = '&#10006; Reject';
+      rejectBtn.onclick = () => {
+        closeModal('modal-view-permit');
+        openRejectModal(p.permit_id, p.registration_number);
+      };
+
+      actionsContainer.appendChild(approveBtn);
+      actionsContainer.appendChild(rejectBtn);
+    } else if (p.permit_status === 'ACTIVE') {
+      const passBtn = document.createElement('button');
+      passBtn.className = 'btn btn-primary btn-sm';
+      passBtn.innerHTML = '&#128424; Printable Pass Card';
+      passBtn.onclick = () => {
+        closeModal('modal-view-permit');
+        navigateTo('permit-pass', { permitId: p.permit_id });
+      };
+      actionsContainer.appendChild(passBtn);
+    }
+
+    openModal('modal-view-permit');
+  } catch (err) {
+    showToast(`Error viewing permit details: ${err.message}`, 'danger');
+  }
 }
 
 let currentMysqlPermit = null;
