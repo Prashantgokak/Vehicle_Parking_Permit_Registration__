@@ -263,7 +263,7 @@ async function loadOwners() {
       tr.innerHTML = `
         <td><strong>#${o.owner_id}</strong></td>
         <td>
-          <a href="#" onclick="navigateTo('owner-details', { ownerId: ${o.owner_id} }); return false;" style="font-weight: 700;">
+          <a href="#" onclick="openOwnerViewModal(${o.owner_id}); return false;" style="font-weight: 700;">
             ${escapeHTML(o.owner_name)}
           </a>
         </td>
@@ -276,7 +276,7 @@ async function loadOwners() {
         <td><span class="badge badge-info">${o.permit_count} Permit(s)</span></td>
         <td>
           <div class="table-actions">
-            <button class="btn btn-outline btn-sm" onclick="navigateTo('owner-details', { ownerId: ${o.owner_id} })">View</button>
+            <button class="btn btn-outline btn-sm" onclick="openOwnerViewModal(${o.owner_id})">View</button>
             <button class="btn btn-outline btn-sm" onclick="openOwnerModal(${o.owner_id})">Edit</button>
             <button class="btn btn-primary btn-sm" onclick="openVehicleModal(null, ${o.owner_id})" title="Add vehicle for this owner">+ Vehicle</button>
           </div>
@@ -635,7 +635,7 @@ async function loadPermits() {
           <div style="font-size: 0.8rem; color: var(--text-muted);">${escapeHTML(p.model)}</div>
         </td>
         <td>
-          <a href="#" onclick="navigateTo('owner-details', { ownerId: ${p.owner_id} }); return false;">${escapeHTML(p.owner_name)}</a>
+          <a href="#" onclick="openOwnerViewModal(${p.owner_id}); return false;">${escapeHTML(p.owner_name)}</a>
           <div style="font-size: 0.8rem; color: var(--text-muted);">${escapeHTML(p.phone_number)}</div>
         </td>
         <td>
@@ -1677,6 +1677,97 @@ function printFromPassModal() {
     setTimeout(() => {
       window.print();
     }, 300);
+  }
+}
+
+// View Owner Details Pop-up Modal Controller
+let currentViewOwnerId = null;
+
+async function openOwnerViewModal(ownerId) {
+  try {
+    const res = await fetch(`/api/owners/${ownerId}`);
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || 'Failed to fetch owner details');
+
+    const { owner, vehicles, permits } = data;
+    currentViewOwnerId = owner.owner_id;
+
+    document.getElementById('mvo_owner_name').textContent = owner.owner_name;
+    document.getElementById('mvo_owner_id').textContent = `(#${owner.owner_id})`;
+    document.getElementById('mvo_phone').textContent = owner.phone_number || '-';
+    document.getElementById('mvo_email').textContent = owner.email || '-';
+    document.getElementById('mvo_registered').textContent = owner.created_at ? String(owner.created_at).split('T')[0] : 'Recorded';
+    document.getElementById('mvo_address').textContent = owner.address || '-';
+
+    document.getElementById('mvo_vehicles_count').textContent = vehicles.length;
+    document.getElementById('mvo_permits_count').textContent = permits.length;
+
+    // Set actions
+    document.getElementById('mvo_edit_profile_btn').onclick = () => {
+      closeModal('modal-view-owner');
+      openOwnerModal(owner.owner_id);
+    };
+    document.getElementById('mvo_add_vehicle_btn').onclick = () => {
+      closeModal('modal-view-owner');
+      openVehicleModal(null, owner.owner_id);
+    };
+    document.getElementById('mvo_apply_permit_btn').onclick = () => {
+      closeModal('modal-view-owner');
+      openApplyModal(null, owner.owner_id);
+    };
+
+    // Render vehicles table
+    const vTbody = document.getElementById('mvo_vehicles_tbody');
+    vTbody.innerHTML = '';
+    if (vehicles.length === 0) {
+      vTbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 1rem;">No vehicles registered yet.</td></tr>`;
+    } else {
+      vehicles.forEach(v => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong style="font-family: monospace; color: var(--primary);">${escapeHTML(v.registration_number)}</strong></td>
+          <td>${escapeHTML(v.model)}</td>
+          <td><span class="badge badge-secondary">${escapeHTML(v.vehicle_type)}</span></td>
+          <td>
+            ${v.active_permit_id
+              ? `<span class="badge badge-success">&#10004; Active in ${escapeHTML(v.active_zone_name || 'Zone')}</span>`
+              : `<span class="badge badge-warning" style="background:#fef3c7; color:#92400e;">No Active Permit</span>`}
+          </td>
+          <td>
+            ${v.active_permit_id
+              ? `<button class="btn btn-outline btn-sm" onclick="closeModal('modal-view-owner'); openPassCardModal(${v.active_permit_id})">Pass Card</button>`
+              : `<button class="btn btn-primary btn-sm" onclick="closeModal('modal-view-owner'); openApplyModal(${v.vehicle_id}, ${owner.owner_id})">+ Apply</button>`}
+          </td>
+        `;
+        vTbody.appendChild(tr);
+      });
+    }
+
+    // Render permits table
+    const pTbody = document.getElementById('mvo_permits_tbody');
+    pTbody.innerHTML = '';
+    if (permits.length === 0) {
+      pTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 1rem;">No permit applications found.</td></tr>`;
+    } else {
+      permits.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>#${p.permit_id}</strong></td>
+          <td><span style="font-family: monospace; font-weight: 700; color: var(--primary);">${escapeHTML(p.registration_number)}</span></td>
+          <td>${escapeHTML(p.zone_name)}</td>
+          <td>${p.application_date}</td>
+          <td><span class="badge ${getStatusBadgeClass(p.permit_status)}">${p.permit_status}</span></td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="closeModal('modal-view-owner'); openPassCardModal(${p.permit_id})">Pass Card</button>
+          </td>
+        `;
+        pTbody.appendChild(tr);
+      });
+    }
+
+    openModal('modal-view-owner');
+  } catch (err) {
+    showToast(`Error viewing owner details: ${err.message}`, 'danger');
   }
 }
 
