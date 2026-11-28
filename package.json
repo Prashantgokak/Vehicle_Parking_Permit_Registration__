@@ -1,0 +1,29 @@
+{
+  "name": "vehicle-parking-permit-registration-system",
+  "version": "1.0.0",
+  "description": "Production-ready Vehicle Parking Permit Registration System using HTML5, CSS3, JavaScript, Node.js, and SQL (MySQL Workbench compatible)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "seed": "node seed.js",
+    "test": "node test.js"
+  },
+  "keywords": [
+    "parking",
+    "permit",
+    "sql",
+    "mysql",
+    "workbench",
+    "javascript",
+    "html5",
+    "css3"
+  ],
+  "author": "Antigravity",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "mysql2": "^3.24.6"
+  }
+}

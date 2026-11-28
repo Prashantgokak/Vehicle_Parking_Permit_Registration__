@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vehicle Parking Permit Registration System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <!-- Global Notification Toasts -->
+  <div id="toasts-container" class="toasts-container"></div>
+
+  <!-- Header / Navigation Bar -->
+  <header class="app-header">
+    <div class="nav-container">
+      <div class="brand" data-view-target="dashboard">
+        <div class="brand-icon">P</div>
+        <span>ParkPermit<span style="color: var(--primary);">Sys</span></span>
+        <span class="brand-badge" title="Connected to SQL Database (MySQL via port 3306)">&#128279; SQL Database</span>
+      </div>
+
+      <ul class="nav-links">
+        <li class="nav-item active" data-nav="dashboard">
+          <button data-view-target="dashboard">Dashboard</button>
+        </li>
+        <li class="nav-item" data-nav="owners">
+          <button data-view-target="owners">Owners</button>
+        </li>
+        <li class="nav-item" data-nav="vehicles">
+          <button data-view-target="vehicles">Vehicles</button>
+        </li>
+        <li class="nav-item" data-nav="zones">
+          <button data-view-target="zones">Parking Zones</button>
+        </li>
+        <li class="nav-item" data-nav="permits">
+          <button data-view-target="permits">All Permits</button>
+        </li>
+        <li class="nav-item" data-nav="admin-review">
+          <button data-view-target="admin-review">
+            Admin Review
+            <span id="nav-pending-counter" class="nav-counter" style="display: none;">0</span>
+          </button>
+        </li>
+        <li class="nav-item" data-nav="reports">
+          <button data-view-target="reports">Reports</button>
+        </li>
+      </ul>
+
+      <div class="nav-actions">
+        <button type="button" class="btn btn-primary btn-sm" onclick="openApplyModal()">
+          <span>+ Apply for Permit</span>
+        </button>
+        <button type="button" class="btn btn-outline-danger btn-sm" onclick="handleLogout()"
+          title="Log out of administrator session">
+          <span>&#128682; Logout</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main class="main-wrapper">
+
+    <!-- ================= VIEW 1: DASHBOARD ================= -->
+    <section id="view-dashboard" class="view-section active">
+      <div class="dashboard-hero">
+        <div>
+          <h1>Parking Permit Control Hub</h1>
+          <p>Real-time vehicle registration, zone capacity monitoring, and automated lifecycle management powered by
+            SQL.</p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary btn-lg" onclick="openApplyModal()">
+            <span>+ New Application</span>
+          </button>
+          <button type="button" class="btn btn-warning btn-lg" data-view-target="admin-review">
+            <span>Admin Review Queue</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pending Attention Banner -->
+      <div id="dashboard-pending-alert" class="rule-callout"
+        style="display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <div class="rule-callout-title">
+            <span>&#9888;&#65039;</span>
+            <span><strong><span id="dashboard-pending-count-text">0</span></strong> Pending Permit Application(s)
+              Awaiting Review</span>
+          </div>
+          <p>Administrative verification is required to confirm validity terms or reject requests.</p>
+        </div>
+        <button type="button" class="btn btn-warning btn-sm" data-view-target="admin-review">
+          Open Review Queue &rarr;
+        </button>
+      </div>
+
+      <!-- KPI Stat Cards -->
+      <div class="grid grid-cols-4" style="margin-bottom: 2rem;">
+        <div class="stat-card">
+          <div class="stat-icon success">&#10004;&#65039;</div>
+          <div class="stat-content">
+            <div id="metric-active-permits" class="stat-value">0</div>
+            <div class="stat-label">Active Permits</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon warning">&#9203;</div>
+          <div class="stat-content">
+            <div id="metric-pending-permits" class="stat-value">0</div>
+            <div class="stat-label">Pending Reviews</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon primary">&#128663;</div>
+          <div class="stat-content">
+            <div id="metric-total-vehicles" class="stat-value">0</div>
+            <div class="stat-label">Vehicles Registered</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon info">&#128202;</div>
+          <div class="stat-content">
+            <div id="metric-occupancy-rate" class="stat-value">0%</div>
+            <div class="stat-label">System Occupancy</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Parking Zone Occupancy -->
+      <div style="margin-bottom: 2rem;">
+        <div class="page-header">
+          <div>
+            <h2>Parking Zones Live Occupancy</h2>
+            <div class="page-subtitle">Real-time capacity tracking & spot availability per parking facility</div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" data-view-target="zones">Manage Zones &rarr;</button>
+        </div>
+        <div id="dashboard-zones-grid" class="grid grid-cols-2"></div>
+      </div>
+
+      <!-- Recent Permit Activity Stream -->
+      <div style="margin-bottom: 2rem;">
+        <div class="page-header">
+          <div>
+            <h2>Recent Permit Activity</h2>
+            <div class="page-subtitle">Latest applications and lifecycle status updates</div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" data-view-target="permits">View All Permits</button>
+        </div>
+
+        <div class="card">
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Permit ID</th>
+                  <th>Vehicle</th>
+                  <th>Owner</th>
+                  <th>Zone</th>
+                  <th>Application Date</th>
+                  <th>Validity Period</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-recent-permits"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Shortcuts -->
+      <div>
+        <h2 style="margin-bottom: 1rem;">System Management Shortcuts</h2>
+        <div class="grid grid-cols-4">
+          <div class="quick-action-tile" onclick="openApplyModal()">
+            <div class="tile-icon">&#128221;</div>
+            <div class="tile-title">Apply for Permit</div>
+            <div class="tile-desc">Register vehicle to zone with instant capacity check</div>
+          </div>
+          <div class="quick-action-tile" onclick="openOwnerModal()">
+            <div class="tile-icon">&#128100;</div>
+            <div class="tile-title">Register Owner</div>
+            <div class="tile-desc">Add new vehicle owner personal and contact details</div>
+          </div>
+          <div class="quick-action-tile" onclick="openVehicleModal()">
+            <div class="tile-icon">&#128663;</div>
+            <div class="tile-title">Register Vehicle</div>
+            <div class="tile-desc">Link a new vehicle to an owner with unique plate check</div>
+          </div>
+          <div class="quick-action-tile" data-view-target="reports">
+            <div class="tile-icon">&#128269;</div>
+            <div class="tile-title">Search & Reports</div>
+            <div class="tile-desc">Query records and export occupancy analytics to CSV</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 2: OWNERS ================= -->
+    <section id="view-owners" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Vehicle Owners Directory</h1>
+          <div class="page-subtitle">Manage registered vehicle owners and their contact profiles</div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="openOwnerModal()">
+          + Register New Owner
+        </button>
+      </div>
+
+      <div class="filter-bar">
+        <form class="filter-form" onsubmit="event.preventDefault(); loadOwners();">
+          <div class="filter-item" style="flex: 3;">
+            <input type="text" id="owners-search-input" class="form-control"
+              placeholder="Search by owner name, email address, or phone number...">
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary">Search</button>
+            <button type="button" class="btn btn-outline"
+              onclick="document.getElementById('owners-search-input').value=''; loadOwners();">Clear</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Owner ID</th>
+                <th>Full Name</th>
+                <th>Phone Number</th>
+                <th>Email Address</th>
+                <th>Address</th>
+                <th>Vehicles</th>
+                <th>Permits</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="owners-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3: OWNER DETAILS ================= -->
+    <section id="view-owner-details" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Owner Profile: <span id="owner-view-name"></span></h1>
+          <div class="page-subtitle">Owner ID: #<span id="owner-view-id"></span></div>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" id="owner-view-add-vehicle-btn" class="btn btn-primary btn-sm">+ Register
+            Vehicle</button>
+          <button type="button" id="owner-view-apply-permit-btn" class="btn btn-success btn-sm">+ Apply for
+            Permit</button>
+          <button type="button" id="owner-view-edit-btn" class="btn btn-outline btn-sm">Edit Profile</button>
+          <button type="button" id="owner-view-delete-btn" class="btn btn-outline-danger btn-sm">Delete</button>
+          <button type="button" class="btn btn-outline btn-sm" data-view-target="owners">&larr; Back to Owners</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3" style="margin-bottom: 2rem;">
+        <div class="card" style="grid-column: span 1;">
+          <div class="card-header">
+            <div class="card-title">&#128100; Contact Details</div>
+          </div>
+          <div class="card-body">
+            <div style="margin-bottom: 1rem;">
+              <span
+                style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Phone
+                Number</span>
+              <div id="owner-view-phone" style="font-size: 1rem; font-weight: 600;"></div>
+            </div>
+            <div style="margin-bottom: 1rem;">
+              <span
+                style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Email
+                Address</span>
+              <div><a id="owner-view-email" href=""></a></div>
+            </div>
+            <div>
+              <span
+                style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Residential
+                Address</span>
+              <div id="owner-view-address" style="color: var(--text-main); font-size: 0.95rem;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="grid-column: span 2;">
+          <div class="card-header">
+            <div class="card-title">&#128663; Registered Vehicles</div>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Plate #</th>
+                  <th>Model & Type</th>
+                  <th>Active Permit Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="owner-view-vehicles-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">&#128220; Complete Permit History</div>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Permit ID</th>
+                <th>Vehicle Plate</th>
+                <th>Parking Zone</th>
+                <th>Application Date</th>
+                <th>Validity Period</th>
+                <th>Fee</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="owner-view-permits-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 4: VEHICLES ================= -->
+    <section id="view-vehicles" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Vehicles Directory</h1>
+          <div class="page-subtitle">Track registered vehicles, license plates, models, and active permits</div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="openVehicleModal()">
+          + Register New Vehicle
+        </button>
+      </div>
+
+      <div class="filter-bar">
+        <form class="filter-form" onsubmit="event.preventDefault(); loadVehicles();">
+          <div class="filter-item" style="flex: 2;">
+            <input type="text" id="vehicles-search-input" class="form-control"
+              placeholder="Search by license plate, model, vehicle type, or owner name...">
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary">Filter</button>
+            <button type="button" class="btn btn-outline"
+              onclick="document.getElementById('vehicles-search-input').value=''; loadVehicles();">Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Vehicle ID</th>
+                <th>Plate / Registration</th>
+                <th>Type</th>
+                <th>Model</th>
+                <th>Registered Owner</th>
+                <th>Active Permit</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="vehicles-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 5: VEHICLE DETAILS ================= -->
+    <section id="view-vehicle-details" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Vehicle: <span id="vehicle-view-reg"></span></h1>
+          <div class="page-subtitle" id="vehicle-view-model-type"></div>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" id="vehicle-view-edit-btn" class="btn btn-outline btn-sm">Edit</button>
+          <button type="button" id="vehicle-view-delete-btn" class="btn btn-outline-danger btn-sm">Delete</button>
+          <button type="button" class="btn btn-outline btn-sm" data-view-target="vehicles">&larr; Back to
+            Vehicles</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3" style="margin-bottom: 2rem;">
+        <div class="card" style="grid-column: span 2;">
+          <div class="card-header">
+            <div class="card-title">&#128663; Active Permit Status</div>
+          </div>
+          <div class="card-body" id="vehicle-view-active-box"></div>
+        </div>
+
+        <div class="card" style="grid-column: span 1;">
+          <div class="card-header">
+            <div class="card-title">&#128100; Registered Owner</div>
+          </div>
+          <div class="card-body">
+            <div style="margin-bottom: 0.75rem;">
+              <span
+                style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Full
+                Name</span>
+              <div id="vehicle-view-owner-name" style="font-size: 1.15rem; font-weight: 700;"></div>
+            </div>
+            <div style="margin-bottom: 0.75rem;">
+              <span
+                style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Phone</span>
+              <div id="vehicle-view-owner-phone" style="font-weight: 600;"></div>
+            </div>
+            <div style="margin-bottom: 0.75rem;">
+              <span
+                style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Email</span>
+              <div id="vehicle-view-owner-email"></div>
+            </div>
+            <div>
+              <span
+                style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Address</span>
+              <div id="vehicle-view-owner-address" style="font-size: 0.85rem; color: var(--text-muted);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">&#128220; Historical Permit Records</div>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Permit ID</th>
+                <th>Zone</th>
+                <th>Location</th>
+                <th>Application Date</th>
+                <th>Validity Period</th>
+                <th>Status</th>
+                <th>Remarks</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="vehicle-view-history-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 6: PARKING ZONES ================= -->
+    <section id="view-zones" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Parking Zones Management</h1>
+          <div class="page-subtitle">Configure parking facilities, spot capacities, hourly/monthly fees, and real-time
+            occupancy</div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="openZoneModal()">
+          + Add New Parking Zone
+        </button>
+      </div>
+
+      <div class="filter-bar">
+        <form class="filter-form" onsubmit="event.preventDefault(); loadZones();">
+          <div class="filter-item" style="flex: 3;">
+            <input type="text" id="zones-search-input" class="form-control"
+              placeholder="Search parking zones by facility name or geographic location...">
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary">Search</button>
+            <button type="button" class="btn btn-outline"
+              onclick="document.getElementById('zones-search-input').value=''; loadZones();">Clear</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="zones-cards-grid" class="grid grid-cols-2"></div>
+    </section>
+
+    <!-- ================= VIEW 7: ALL PERMITS ================= -->
+    <section id="view-permits" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Master Permits Directory</h1>
+          <div class="page-subtitle">Complete registry of all parking permit applications and historical records</div>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-primary" onclick="openApplyModal()">+ Apply for Permit</button>
+          <button type="button" class="btn btn-warning" data-view-target="admin-review">Admin Review Queue</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <form class="filter-form" onsubmit="event.preventDefault(); loadPermits();">
+          <div class="filter-item" style="flex: 2;">
+            <label class="form-label">Search Query</label>
+            <input type="text" id="permits-filter-q" class="form-control"
+              placeholder="Permit #, Plate, Owner, Phone, Email...">
+          </div>
+          <div class="filter-item">
+            <label class="form-label">Permit Status</label>
+            <select id="permits-filter-status" class="form-select">
+              <option value="">-- All Statuses --</option>
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="PENDING">PENDING</option>
+              <option value="REJECTED">REJECTED</option>
+              <option value="EXPIRED">EXPIRED</option>
+              <option value="REVOKED">REVOKED</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label class="form-label">Parking Zone</label>
+            <select id="permits-filter-zone" class="form-select">
+              <option value="">-- All Zones --</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label class="form-label">Applied From</label>
+            <input type="date" id="permits-filter-from" class="form-control">
+          </div>
+          <div class="filter-item">
+            <label class="form-label">Applied To</label>
+            <input type="date" id="permits-filter-to" class="form-control">
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary">Apply Filters</button>
+            <button type="button" class="btn btn-outline"
+              onclick="document.getElementById('permits-filter-q').value=''; document.getElementById('permits-filter-status').value=''; document.getElementById('permits-filter-zone').value=''; document.getElementById('permits-filter-from').value=''; document.getElementById('permits-filter-to').value=''; loadPermits();">Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Permit ID</th>
+                <th>Vehicle</th>
+                <th>Owner</th>
+                <th>Parking Zone</th>
+                <th>Application Date</th>
+                <th>Validity Period</th>
+                <th>Fee</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="permits-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 8: ADMIN REVIEW ================= -->
+    <section id="view-admin-review" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Admin Review Dashboard</h1>
+          <div class="page-subtitle">Verify pending permit applications via MySQL database queries and revoke active passes</div>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-outline btn-sm" data-view-target="permits">Master Directory</button>
+          <button type="button" class="btn btn-outline btn-sm" data-view-target="reports">Occupancy Analytics</button>
+        </div>
+      </div>
+
+      <!-- Metrics Row -->
+      <div class="grid grid-cols-4" style="margin-bottom: 2rem;">
+        <div class="stat-card">
+          <div class="stat-icon warning">&#9203;</div>
+          <div class="stat-content">
+            <div id="admin-metric-pending" class="stat-value">0</div>
+            <div class="stat-label">Pending Review</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon success">&#10004;&#65039;</div>
+          <div class="stat-content">
+            <div id="admin-metric-active" class="stat-value">0</div>
+            <div class="stat-label">Active Permits</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon danger">&#10006;&#65039;</div>
+          <div class="stat-content">
+            <div id="admin-metric-rejected" class="stat-value">0</div>
+            <div class="stat-label">Rejected</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon primary">&#128176;</div>
+          <div class="stat-content">
+            <div id="admin-metric-revenue" class="stat-value">RS 0.00</div></div>
+            <div class="stat-label">Permit Revenue</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending Applications Queue -->
+      <div class="card" style="margin-bottom: 2.5rem; border: 2px solid #f59e0b;">
+        <div class="card-header" style="background: #fffbeb;">
+          <div>
+            <div class="card-title" style="color: #92400e;">
+              <span>&#9888;&#65039;</span>
+              <span>Pending Applications Review Queue (<span id="admin-pending-count-header">0</span>)</span>
+            </div>
+            <div style="font-size: 0.85rem; color: #b45309;">
+              Pending applications awaiting administrative review. Approval and rejection options are managed directly in the MySQL database.
+            </div>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>App ID</th>
+                <th>Vehicle Info</th>
+                <th>Owner Details</th>
+                <th>Requested Zone</th>
+                <th>Submission Date</th>
+                <th>Applicant Remarks</th>
+                <th>Administrative Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-pending-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Active Permits with Revocation -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">&#128663; Active Permits (Recent 20)</div>
+            <div style="font-size: 0.85rem; color: var(--text-muted);">
+              Revoking active permits immediately restores +1 free slot in the designated parking facility.
+            </div>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Permit ID</th>
+                <th>Vehicle</th>
+                <th>Owner</th>
+                <th>Zone</th>
+                <th>Issue Date</th>
+                <th>Expiry Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-active-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 9: REPORTS ================= -->
+    <section id="view-reports" class="view-section">
+      <div class="page-header">
+        <div>
+          <h1>Search & Analytical Reports</h1>
+          <div class="page-subtitle">Track parking facility capacity utilization and query multi-criteria permit records
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs-container">
+        <button type="button" id="tab-btn-occupancy" class="tab-btn active" onclick="switchReportTab('occupancy')">
+          &#128202; Facility Occupancy Report
+        </button>
+        <button type="button" id="tab-btn-search" class="tab-btn" onclick="switchReportTab('search')">
+          &#128269; Advanced Permit Search & Audit
+        </button>
+      </div>
+
+      <!-- Tab Pane 1: Occupancy -->
+      <div id="report-pane-occupancy" class="report-pane">
+        <div style="display: flex; justify-content: flex-end; gap: 0.5rem; margin-bottom: 1.25rem;">
+          <button type="button" class="btn btn-outline-primary btn-sm" onclick="exportOccupancyCSV()">
+            &#128196; Export Occupancy to CSV
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">
+            &#128424;&#65039; Print Report
+          </button>
+        </div>
+
+        <div class="grid grid-cols-4" style="margin-bottom: 2rem;">
+          <div class="stat-card">
+            <div class="stat-icon primary">&#127970;</div>
+            <div class="stat-content">
+              <div id="report-total-capacity" class="stat-value">0</div>
+              <div class="stat-label">Total System Capacity</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon success">&#128663;</div>
+            <div class="stat-content">
+              <div id="report-total-active" class="stat-value">0</div>
+              <div class="stat-label">Active Permits (Occupied)</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon info">&#127359;&#65039;</div>
+            <div class="stat-content">
+              <div id="report-total-free" class="stat-value">0</div>
+              <div class="stat-label">Available Free Spots</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon warning">&#128176;</div>
+            <div class="stat-content">
+              <div id="report-total-revenue" class="stat-value">RS 0.00</div></div>
+              <div class="stat-label">Total Revenue Generated</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">&#128202; Parking Zones Occupancy Breakdown</div>
+            <div style="font-size: 0.85rem; color: var(--text-muted);">
+              Overall Occupancy Rate: <strong id="report-overall-rate" style="color: var(--primary);">0%</strong>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Zone Name</th>
+                  <th>Location</th>
+                  <th>Capacity</th>
+                  <th>Active Permits</th>
+                  <th>Free Slots</th>
+                  <th style="min-width: 180px;">Occupancy (%)</th>
+                  <th>Permit Fee</th>
+                  <th>Revenue</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="report-occupancy-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Pane 2: Search & Audit -->
+      <div id="report-pane-search" class="report-pane" style="display: none;">
+        <div class="card" style="margin-bottom: 2rem;">
+          <div class="card-header">
+            <div class="card-title">&#128269; Multi-Parameter Query Engine</div>
+          </div>
+          <form onsubmit="event.preventDefault(); renderSearchReport();">
+            <div class="card-body">
+              <div class="form-row">
+                <div class="form-group" style="flex: 2;">
+                  <label class="form-label">Keyword Query</label>
+                  <input type="text" id="report-search-q" class="form-control"
+                    placeholder="Permit #, Plate, Owner Name, Email, Phone...">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Permit Status</label>
+                  <select id="report-search-status" class="form-select">
+                    <option value="">-- All Statuses --</option>
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="PENDING">PENDING</option>
+                    <option value="REJECTED">REJECTED</option>
+                    <option value="EXPIRED">EXPIRED</option>
+                    <option value="REVOKED">REVOKED</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Zone</label>
+                  <select id="report-search-zone" class="form-select">
+                    <option value="">-- All Parking Zones --</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Application Date (From)</label>
+                  <input type="date" id="report-search-from" class="form-control">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Application Date (To)</label>
+                  <input type="date" id="report-search-to" class="form-control">
+                </div>
+              </div>
+            </div>
+            <div class="card-footer" style="justify-content: space-between;">
+              <span style="font-weight: 600; color: var(--text-muted);">
+                Found <strong id="report-search-count">0</strong> matching record(s)
+              </span>
+              <div style="display: flex; gap: 0.5rem;">
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="exportSearchCSV()">Download
+                  CSV</button>
+                <button type="submit" class="btn btn-primary">Run Query</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="table-responsive">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Permit ID</th>
+                  <th>Plate / Reg #</th>
+                  <th>Owner Name</th>
+                  <th>Contact</th>
+                  <th>Zone</th>
+                  <th>Status</th>
+                  <th>Valid Dates</th>
+                  <th>Fee</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="report-search-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 10: PRINTABLE PASS CARD ================= -->
+    <section id="view-permit-pass" class="view-section">
+      <div class="page-header no-print">
+        <div>
+          <h1>Parking Permit #<span id="pass-permit-id"></span> Pass Card</h1>
+          <div class="page-subtitle">Submitted on <span id="pass-app-date"></span></div>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-primary" onclick="window.print()">
+            &#128424;&#65039; Print Official Pass Card
+          </button>
+          <button type="button" class="btn btn-outline" data-view-target="permits">
+            &larr; Back to Permits Directory
+          </button>
+        </div>
+      </div>
+
+      <div class="permit-pass-card">
+        <div class="permit-pass-header">
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <div
+              style="width: 38px; height: 38px; background: #2563eb; color: white; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.25rem;">
+              P
+            </div>
+            <div>
+              <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: #94a3b8;">
+                OFFICIAL PASS</div>
+              <div style="font-size: 1.15rem; font-weight: 800;">VEHICLE PARKING PERMIT</div>
+            </div>
+          </div>
+          <div>
+            <span id="pass-status-badge" class="badge badge-success"
+              style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">ACTIVE</span>
+          </div>
+        </div>
+
+        <div class="permit-pass-body">
+          <div
+            style="text-align: center; margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 2px dashed #e2e8f0;">
+            <div
+              style="font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">
+              AUTHORIZED PARKING FACILITY
+            </div>
+            <div id="pass-zone-name" style="font-size: 1.6rem; font-weight: 900; color: #0f172a; margin-top: 0.2rem;">
+            </div>
+            <div style="font-size: 0.85rem; color: #64748b; margin-top: 0.2rem;">&#128205; <span
+                id="pass-location"></span></div>
+          </div>
+
+          <div style="text-align: center; margin-bottom: 1.5rem;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase;">
+              REGISTERED VEHICLE
+            </div>
+            <div id="pass-registration"
+              style="font-family: monospace; font-size: 2.25rem; font-weight: 900; color: #2563eb; letter-spacing: 2px;">
+            </div>
+            <div id="pass-model-type" style="font-size: 1rem; font-weight: 600; color: #334155;"></div>
+          </div>
+
+          <div class="grid grid-cols-2"
+            style="background: #f8fafc; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; gap: 0.75rem; border: 1px solid #e2e8f0;">
+            <div>
+              <div style="font-size: 0.75rem; color: #64748b; font-weight: 600; text-transform: uppercase;">ISSUED TO
+              </div>
+              <div id="pass-owner-name" style="font-weight: 700; color: #0f172a; font-size: 0.95rem;"></div>
+              <div id="pass-owner-phone" style="font-size: 0.75rem; color: #64748b;"></div>
+            </div>
+            <div>
+              <div style="font-size: 0.75rem; color: #64748b; font-weight: 600; text-transform: uppercase;">PERMIT
+                NUMBER</div>
+              <div id="pass-permit-number"
+                style="font-weight: 800; font-family: monospace; color: #0f172a; font-size: 1.1rem;"></div>
+            </div>
+            <div>
+              <div style="font-size: 0.75rem; color: #64748b; font-weight: 600; text-transform: uppercase;">VALID FROM
+              </div>
+              <div id="pass-issue-date" style="font-weight: 700; color: #0f172a;"></div>
+            </div>
+            <div>
+              <div style="font-size: 0.75rem; color: #64748b; font-weight: 600; text-transform: uppercase;">VALID UNTIL
+                (EXPIRY)</div>
+              <div id="pass-expiry-date" style="font-weight: 800; color: #059669; font-size: 1.05rem;"></div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 0.35rem;">
+            <div class="barcode-mock">||| | |||| | ||| || |||| ||| || ||||</div>
+            <div id="pass-sec-code"
+              style="font-size: 0.7rem; color: #64748b; letter-spacing: 1px; font-family: monospace;"></div>
+          </div>
+        </div>
+
+        <div class="permit-pass-footer">
+          <div style="font-size: 0.75rem; color: #64748b;">
+            <div>Authorized Parking Enforcement Pass</div>
+            <div>Rate: <span id="pass-rate"></span> USD</div>
+          </div>
+          <div style="font-size: 0.7rem; text-align: right; color: #94a3b8;">
+            Must be visibly displayed on windshield.<br>Subject to parking enforcement rules.
+          </div>
+        </div>
+      </div>
+
+      <div class="card no-print" style="max-width: 560px; margin: 1.5rem auto;">
+        <div class="card-header">
+          <div class="card-title">&#128220; Administrative Audit Remarks</div>
+        </div>
+        <div class="card-body">
+          <div id="pass-remarks"
+            style="background: var(--background); padding: 0.75rem 1rem; border-radius: 6px; font-size: 0.9rem; color: var(--dark);">
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div class="nav-container" style="justify-content: center; flex-direction: column; gap: 0.25rem;">
+      <p>&copy; 2026 <strong>Vehicle Parking Permit Registration System</strong>. Built with HTML5, CSS3, JavaScript,
+        and SQL.</p>
+      <p style="color: var(--text-light); font-size: 0.8rem;">Database: <code>parking_permit_db</code> &bull; Connect
+        via <strong>SQL Client / MySQL Workbench</strong> at <code>127.0.0.1:3306</code></p>
+    </div>
+  </footer>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- 1. Apply for Permit Modal -->
+  <div id="modal-apply-permit" class="modal-backdrop">
+    <div class="modal" style="max-width: 680px;">
+      <div class="modal-header">
+        <div class="modal-title">&#128221; Apply for Parking Permit</div>
+        <button type="button" class="modal-close">&times;</button>
+      </div>
+      <form id="apply_permit_form">
+        <div class="modal-body">
+          <div class="rule-callout info" style="margin-bottom: 1rem;">
+            <strong>System Policies:</strong> A vehicle cannot hold more than one ACTIVE permit at any time. Permits
+            cannot be approved for full zones.
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Filter by Vehicle Owner (Optional)</label>
+            <select id="apply_owner_select" class="form-select"></select>
+            <div class="form-helper">Need to register a new person? <a href="#" onclick="openOwnerModal(); return false;" style="font-weight: 600; color: var(--primary);">+ Register New Owner</a></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Select Registered Vehicle <span class="required">*</span></label>
+            <select id="apply_vehicle_select" class="form-select" required></select>
+            <div class="form-helper">Don't see your vehicle? <a href="#" onclick="openVehicleModal(); return false;" style="font-weight: 600; color: var(--primary);">+ Register New Vehicle</a></div>
+          </div>
+          <div id="apply_vehicle_alert" class="rule-callout danger" style="display: none;"></div>
+
+          <div class="form-group">
+            <label class="form-label">Select Parking Zone <span class="required">*</span></label>
+            <select id="apply_zone_select" class="form-select" required></select>
+          </div>
+          <div id="apply_zone_alert" class="rule-callout danger" style="display: none;"></div>
+
+          <div class="grid grid-cols-2"
+            style="background: var(--background); padding: 0.85rem 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid var(--border);">
+            <div>
+              <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Standard Rate:</span>
+              <div id="apply_fee_display" style="font-size: 1.35rem; font-weight: 800; color: var(--primary);">RS 0.00</div>
+            </div>
+            <div>
+              <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Available Bays:</span>
+              <div id="apply_cap_display" style="font-size: 1.15rem; font-weight: 700;">--</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Application Remarks / Purpose of Request</label>
+            <textarea id="apply_remarks" class="form-control" style="min-height: 70px;"
+              placeholder="e.g. Daily commuter, resident student, electric vehicle access..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+          <button type="submit" id="apply_submit_btn" class="btn btn-primary btn-lg" style="font-weight: 700;">&#10010; Add Permit (Save to SQL)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Owner Modal (Create & Edit) -->
+  <div id="modal-owner" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div id="owner_modal_title" class="modal-title">Register New Owner</div>
+        <button type="button" class="modal-close">&times;</button>
+      </div>
+      <form id="owner_form">
+        <input type="hidden" id="owner_form_id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Full Name <span class="required">*</span></label>
+            <input type="text" id="owner_form_name" class="form-control" placeholder="e.g. Prashant Gokak" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Phone Number <span class="required">*</span></label>
+              <input type="tel" id="owner_form_phone" class="form-control" placeholder="e.g. +1-555-019-2831" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email Address <span class="required">*</span></label>
+              <input type="email" id="owner_form_email" class="form-control" placeholder="e.g. alex@example.com"
+                required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Residential Address <span class="required">*</span></label>
+            <textarea id="owner_form_address" class="form-control"
+              placeholder="e.g. 742 Evergreen Terrace, Springfield, IL" required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+          <button type="submit" id="owner_submit_btn" class="btn btn-primary" style="font-weight: 700;">&#10010; Save Owner (Save to SQL)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Vehicle Modal (Create & Edit) -->
+  <div id="modal-vehicle" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div id="vehicle_modal_title" class="modal-title">Register New Vehicle</div>
+        <button type="button" class="modal-close">&times;</button>
+      </div>
+      <form id="vehicle_form">
+        <input type="hidden" id="vehicle_form_id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Vehicle Owner <span class="required">*</span></label>
+            <select id="vehicle_form_owner" class="form-select" required></select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Registration Plate <span class="required">*</span></label>
+              <input type="text" id="vehicle_form_reg" class="form-control" placeholder="e.g. IL-789-WXZ"
+                style="text-transform: uppercase; font-family: monospace; font-weight: 700;" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Vehicle Type <span class="required">*</span></label>
+              <select id="vehicle_form_type" class="form-select" required>
+                <option value="">-- Select Type --</option>
+                <option value="Sedan">Sedan</option>
+                <option value="SUV">SUV</option>
+                <option value="Truck">Truck</option>
+                <option value="Electric Vehicle">Electric Vehicle</option>
+                <option value="Motorcycle">Motorcycle</option>
+                <option value="Van">Van</option>
+                <option value="Hatchback">Hatchback</option>
+                <option value="Commercial">Commercial</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Make & Model <span class="required">*</span></label>
+            <input type="text" id="vehicle_form_model" class="form-control"
+              placeholder="e.g. Toyota Camry 2023 or Tesla Model 3" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+          <button type="submit" id="vehicle_submit_btn" class="btn btn-primary" style="font-weight: 700;">&#10010; Save Vehicle (Save to SQL)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Parking Zone Modal (Create & Edit) -->
+  <div id="modal-zone" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <div id="zone_modal_title" class="modal-title">Add Parking Zone</div>
+        <button type="button" class="modal-close">&times;</button>
+      </div>
+      <form id="zone_form">
+        <input type="hidden" id="zone_form_id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Zone Name <span class="required">*</span></label>
+            <input type="text" id="zone_form_name" class="form-control" placeholder="e.g. Zone E - West Visitors Garage"
+              required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Location Description <span class="required">*</span></label>
+            <input type="text" id="zone_form_location" class="form-control" placeholder="e.g. West Campus Gate 4"
+              required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Total Capacity (Bays) <span class="required">*</span></label>
+              <input type="number" id="zone_form_capacity" class="form-control" min="1" step="1" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Permit Fee (RS) <span class="required">*</span></label>
+              <input type="number" id="zone_form_fee" class="form-control" min="0" step="0.01" required>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+          <button type="submit" id="zone_submit_btn" class="btn btn-primary" style="font-weight: 700;">&#10010; Save Zone (Save to SQL)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Admin Approve Modal -->
+  <div id="modal-approve" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header" style="background: #f0fdf4;">
+        <div class="modal-title" style="color: #065f46;">
+          &#10004; Approve Permit Application <span id="approve_permit_text"></span>
+        </div>
+        <button type="button" class="modal-close">&times;</button>
+      </div>
+      <form id="approve_form">
+        <input type="hidden" id="approve_permit_id">
+        <div class="modal-body">
+          <p style="margin-bottom: 1rem;">
+            Approving permit for vehicle <strong id="approve_vehicle_text"></strong> in <strong
+              id="approve_zone_text"></strong>.
+          </p>
+          <div class="form-group">
+            <label class="form-label">Issue Date <span class="required">*</span></label>
+            <input type="date" id="approve_issue_date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Expiry Date <span class="required">*</span></label>
+            <input type="date" id="approve_expiry_date" class="form-control" required>
+            <div class="form-helper">Quick Presets:</div>
+            <div style="display: flex; gap: 0.35rem; margin-top: 0.35rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="setPresetExpiry(30)">+ 1 Month</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="setPresetExpiry(90)">+ 3 Months</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="setPresetExpiry(180)">+ 6 Months</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="setPresetExpiry(365)">+ 1 Year</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Approval Remarks</label>
+            <textarea id="approve_remarks" class="form-control"
+              placeholder="e.g. Standard term access granted"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+          <button type="submit" class="btn btn-success" style="font-weight: 700;">&#10004; Confirm Approval (Save to SQL)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. Admin Reject Modal -->
+  <div id="modal-reject" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header" style="background: #fef2f2;">
+        <div class="modal-title" style="color: #991b1b;">
+          &#10006; Reject Application <span id="reject_permit_text"></span>
+        </div>
+        <button type="button" class="modal-close">&times;</button>
+      </div>
+      <form id="reject_form">
+        <input type="hidden" id="reject_permit_id">
+        <div class="modal-body">
+          <p style="margin-bottom: 1rem;">
+            Declining application for vehicle <strong id="reject_vehicle_text"></strong>.
+          </p>
+          <div class="form-group">
+            <label class="form-label">Rejection Reason <span class="required">*</span></label>
+            <textarea id="reject_reason" class="form-control"
+              placeholder="e.g. Ineligible vehicle type for requested garage, outstanding dues..." required></textarea>
+            <div class="form-helper">Recorded permanently in audit logs.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+          <button type="submit" class="btn btn-danger" style="font-weight: 700;">&#10006; Confirm Rejection (Save to SQL)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MySQL Review Management Modal -->
+  <div id="modal-mysql-review" class="modal-backdrop">
+    <div class="modal" style="max-width: 650px;">
+      <div class="modal-header" style="background: #eff6ff; border-bottom: 1px solid #bfdbfe;">
+        <div class="modal-title" style="color: #1e40af; display: flex; align-items: center; gap: 0.5rem;">
+          <span>&#128279;</span>
+          <span>MySQL Review Option: Permit <span id="mysql_permit_badge">#0</span></span>
+        </div>
+        <button type="button" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 1.25rem 1.5rem;">
+        <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.85rem 1rem; margin-bottom: 1.25rem; font-size: 0.9rem;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+            <div><span style="color: var(--text-muted);">Vehicle Plate:</span> <strong id="mysql_vehicle_text" style="font-family: monospace; color: var(--primary);">-</strong></div>
+            <div><span style="color: var(--text-muted);">Owner:</span> <strong id="mysql_owner_text">-</strong></div>
+            <div><span style="color: var(--text-muted);">Requested Zone:</span> <strong id="mysql_zone_text">-</strong></div>
+            <div><span style="color: var(--text-muted);">Target DB:</span> <strong style="font-family: monospace; color: #047857;">parking_permit_db</strong></div>
+          </div>
+        </div>
+
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1rem;">
+          Permit approvals and rejections are handled in <strong>MySQL</strong>. You can copy and execute the SQL queries below in <strong>MySQL Workbench</strong> or MySQL CLI, or execute them directly into MySQL from here:
+        </p>
+
+        <!-- Option 1: MySQL Approve Query -->
+        <div style="margin-bottom: 1.25rem; border: 1px solid #bbf7d0; border-radius: var(--radius-md); overflow: hidden;">
+          <div style="background: #f0fdf4; padding: 0.6rem 0.85rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #bbf7d0;">
+            <span style="font-weight: 700; color: #166534; font-size: 0.88rem;">&#10004; Option A: Approve Permit in MySQL</span>
+            <div style="display: flex; gap: 0.4rem;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="copySqlSnippet('sql_approve_code', this)">&#128203; Copy SQL</button>
+              <button type="button" class="btn btn-success btn-sm" onclick="runMysqlAction('approve')">&#9889; Run in MySQL</button>
+            </div>
+          </div>
+          <pre id="sql_approve_code" style="margin: 0; padding: 0.75rem; background: #0f172a; color: #38bdf8; font-family: monospace; font-size: 0.82rem; overflow-x: auto; white-space: pre-wrap;"></pre>
+        </div>
+
+        <!-- Option 2: MySQL Reject Query -->
+        <div style="border: 1px solid #fecaca; border-radius: var(--radius-md); overflow: hidden;">
+          <div style="background: #fef2f2; padding: 0.6rem 0.85rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #fecaca;">
+            <span style="font-weight: 700; color: #991b1b; font-size: 0.88rem;">&#10006; Option B: Reject Application in MySQL</span>
+            <div style="display: flex; gap: 0.4rem;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="copySqlSnippet('sql_reject_code', this)">&#128203; Copy SQL</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="runMysqlAction('reject')">&#9889; Run in MySQL</button>
+            </div>
+          </div>
+          <pre id="sql_reject_code" style="margin: 0; padding: 0.75rem; background: #0f172a; color: #f87171; font-family: monospace; font-size: 0.82rem; overflow-x: auto; white-space: pre-wrap;"></pre>
+        </div>
+      </div>
+      <div class="modal-footer" style="background: #f8fafc;">
+        <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login / Logout Modal -->
+  <div id="modal-login" class="modal-backdrop">
+    <div class="modal" style="max-width: 420px;">
+      <div class="modal-header" style="background: #f8fafc; border-bottom: 1px solid var(--border);">
+        <div class="modal-title" style="display: flex; align-items: center; gap: 0.5rem; color: var(--dark);">
+          <span>&#128272;</span>
+          <span>Admin Portal Login</span>
+        </div>
+      </div>
+      <form id="login_form" onsubmit="handleLoginSubmit(event)">
+        <div class="modal-body" style="padding: 1.5rem;">
+          <div style="text-align: center; margin-bottom: 1.25rem;">
+            <div style="width: 48px; height: 48px; border-radius: 50%; background: #e0e7ff; color: var(--primary); display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; margin-bottom: 0.5rem;">P</div>
+            <h3 style="margin: 0; font-size: 1.15rem; color: var(--dark);">ParkPermitSys Admin</h3>
+            <p style="margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--text-muted);">Sign in with administrator credentials.</p>
+          </div>
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label class="form-label">Username</label>
+            <input type="text" id="login_username" class="form-control" value="admin" required placeholder="admin">
+          </div>
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label class="form-label">Password</label>
+            <input type="password" id="login_password" class="form-control" value="admin123" required placeholder="admin123">
+          </div>
+          <div style="background: #f1f5f9; padding: 0.6rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.78rem; color: var(--text-muted);">
+            <span>&#128273; Default Credentials: <strong>admin</strong> / <strong>admin123</strong></span>
+          </div>
+        </div>
+        <div class="modal-footer" style="padding: 1rem 1.5rem; background: #f8fafc;">
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; font-weight: 700; padding: 0.65rem;">
+            &#10004; Sign In to Dashboard
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. Admin Revoke Modal -->
+  <div id="modal-revoke" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header" style="background: #fef2f2;">
+        <div class="modal-title" style="color: #991b1b;">
+          Revoke Active Permit <span id="revoke_permit_text"></span>
+        </div>
+        <button type="button" class="modal-close">&times;</button>
+      </div>
+      <form id="revoke_form">
+        <input type="hidden" id="revoke_permit_id">
+        <div class="modal-body">
+          <p style="margin-bottom: 1rem;">
+            Revoking active permit for vehicle <strong id="revoke_vehicle_text"></strong> in <strong
+              id="revoke_zone_text"></strong>.
+          </p>
+          <div class="rule-callout danger" style="margin-bottom: 1rem;">
+            <strong>Effect:</strong> Revoking transitions the status to <code>REVOKED</code> and immediately frees 1
+            parking spot in this facility.
+          </div>
+          <div class="form-group">
+            <label class="form-label">Revocation Reason <span class="required">*</span></label>
+            <textarea id="revoke_reason" class="form-control"
+              placeholder="e.g. Unauthorized overnight trailer parking, expired affiliation..." required></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-modal-close>Cancel</button>
+          <button type="submit" class="btn btn-danger" style="font-weight: 700;">&#9888; Confirm Revocation (Save to SQL)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+
+</html>
+
+
