@@ -11,13 +11,13 @@
 
   let activeMode = isStaticHost ? 'mock' : 'detect';
 
-  const STORAGE_KEY = 'park_permit_sys_db_v3';
+  const STORAGE_KEY = 'park_permit_sys_db_v5';
 
-  // Clear obsolete cached demo data from earlier tests
+  // Clear obsolete cached demo data from earlier versions
   try {
-    localStorage.removeItem('parkpermit_mock_db');
-    localStorage.removeItem('park_permit_sys_db_v1');
-    localStorage.removeItem('park_permit_sys_db_v2');
+    ['parkpermit_mock_db', 'park_permit_sys_db_v1', 'park_permit_sys_db_v2', 'park_permit_sys_db_v3', 'park_permit_sys_db_v4'].forEach(k => {
+      localStorage.removeItem(k);
+    });
   } catch (e) {}
 
   function getTodayString() {
@@ -123,7 +123,7 @@
       },
       {
         permit_id: 2,
-        vehicle_id: 1,
+        vehicle_id: 3,
         zone_id: 1,
         application_date: '2026-11-18',
         issue_date: '2026-11-20',
@@ -133,7 +133,7 @@
       },
       {
         permit_id: 3,
-        vehicle_id: 2,
+        vehicle_id: 4,
         zone_id: 2,
         application_date: '2026-11-23',
         issue_date: '2026-11-24',
@@ -299,7 +299,7 @@
       return createJsonResponse(result);
     }
 
-    // GET /api/zones/:id/capacity
+    // GET /api/zones/:id/capacity (matching server.js format with free_slots, has_space, permit_fee)
     const zoneCapMatch = path.match(/^\/api\/zones\/(\d+)\/capacity$/);
     if (zoneCapMatch && method === 'GET') {
       const zoneId = parseInt(zoneCapMatch[1], 10);
@@ -308,15 +308,17 @@
 
       const today = getTodayString();
       const activeCount = db.permits.filter(p => p.zone_id === zoneId && p.permit_status === 'ACTIVE' && (!p.expiry_date || p.expiry_date >= today)).length;
-      const avail = Math.max(0, zone.capacity - activeCount);
+      const cap = parseInt(zone.capacity, 10) || 1;
+      const freeSlots = Math.max(0, cap - activeCount);
 
       return createJsonResponse({
-        zone_id: zone.zone_id,
+        zone_id: zoneId,
         zone_name: zone.zone_name,
-        capacity: zone.capacity,
+        capacity: cap,
         active_count: activeCount,
-        available_slots: avail,
-        can_accept_permits: avail > 0
+        free_slots: freeSlots,
+        has_space: freeSlots > 0,
+        permit_fee: parseFloat(zone.permit_fee) || 0
       });
     }
 
@@ -492,7 +494,7 @@
       return createJsonResponse(result);
     }
 
-    // GET /api/vehicles/:id/status
+    // GET /api/vehicles/:id/status (matching server.js format with has_active_permit & active_permit)
     const vehicleStatusMatch = path.match(/^\/api\/vehicles\/(\d+)\/status$/);
     if (vehicleStatusMatch && method === 'GET') {
       const vehicleId = parseInt(vehicleStatusMatch[1], 10);
@@ -501,11 +503,11 @@
       const zone = activePermit ? db.zones.find(z => z.zone_id === activePermit.zone_id) : null;
 
       return createJsonResponse({
-        vehicle_id: vehicleId,
         has_active_permit: !!activePermit,
-        active_permit_id: activePermit ? activePermit.permit_id : null,
-        active_zone_name: zone ? zone.zone_name : null,
-        active_expiry_date: activePermit ? activePermit.expiry_date : null
+        active_permit: activePermit ? {
+          ...activePermit,
+          zone_name: zone ? zone.zone_name : ''
+        } : null
       });
     }
 
