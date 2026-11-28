@@ -227,7 +227,7 @@ async function loadDashboard() {
           </td>
           <td>
             <div class="table-actions">
-              <button class="btn btn-outline btn-sm" onclick="navigateTo('permit-pass', { permitId: ${p.permit_id} })">Pass Card</button>
+              <button class="btn btn-outline btn-sm" onclick="openPassCardModal(${p.permit_id})">Pass Card</button>
               ${p.permit_status === 'PENDING' ? `<button class="btn btn-warning btn-sm" onclick="navigateTo('admin-review')">Review</button>` : ''}
             </div>
           </td>
@@ -338,7 +338,7 @@ async function loadOwnerDetailsView(ownerId) {
               <button class="btn btn-outline btn-sm" onclick="navigateTo('vehicle-details', { vehicleId: ${v.vehicle_id} })">Details</button>
               ${!v.active_permit_id
                 ? `<button class="btn btn-primary btn-sm" onclick="openApplyModal(${v.vehicle_id}, ${owner.owner_id})">Apply</button>`
-                : `<button class="btn btn-outline-primary btn-sm" onclick="navigateTo('permit-pass', { permitId: ${v.active_permit_id} })">Pass Card</button>`}
+                : `<button class="btn btn-outline-primary btn-sm" onclick="openPassCardModal(${v.active_permit_id})">Pass Card</button>`}
             </div>
           </td>
         `;
@@ -362,7 +362,7 @@ async function loadOwnerDetailsView(ownerId) {
           <td>${p.issue_date && p.expiry_date ? `${p.issue_date} to ${p.expiry_date}` : '<span style="color: var(--text-light); font-style: italic;">Pending Review</span>'}</td>
           <td>RS ${formatFee(p.permit_fee)}</td>
           <td><span class="badge ${getStatusBadgeClass(p.permit_status)}">${p.permit_status}</span></td>
-          <td><button class="btn btn-outline btn-sm" onclick="navigateTo('permit-pass', { permitId: ${p.permit_id} })">View Pass</button></td>
+          <td><button class="btn btn-outline btn-sm" onclick="openPassCardModal(${p.permit_id})">View Pass</button></td>
         `;
         pTable.appendChild(tr);
       });
@@ -419,7 +419,7 @@ async function loadVehicles() {
             <button class="btn btn-outline btn-sm" onclick="openVehicleModal(${v.vehicle_id})">Edit</button>
             ${!v.active_permit_id
               ? `<button class="btn btn-primary btn-sm" onclick="openApplyModal(${v.vehicle_id}, ${v.owner_id})">+ Apply</button>`
-              : `<button class="btn btn-outline-primary btn-sm" onclick="navigateTo('permit-pass', { permitId: ${v.active_permit_id} })">Pass</button>`}
+              : `<button class="btn btn-outline-primary btn-sm" onclick="openPassCardModal(${v.active_permit_id})">Pass Card</button>`}
           </div>
         </td>
       `;
@@ -458,8 +458,8 @@ async function loadVehicleDetailsView(vehicleId) {
                   Permit #${active_permit.permit_id} • ${escapeHTML(active_permit.zone_name)}
                 </h3>
               </div>
-              <button class="btn btn-success btn-sm" onclick="navigateTo('permit-pass', { permitId: ${active_permit.permit_id} })">
-                Open Printable Pass Card &rarr;
+              <button class="btn btn-success btn-sm" onclick="openPassCardModal(${active_permit.permit_id})">
+                Open Pass Card &rarr;
               </button>
             </div>
             <div class="grid grid-cols-3" style="font-size: 0.875rem; margin-top: 1rem; border-top: 1px dashed #bbf7d0; padding-top: 0.75rem;">
@@ -502,7 +502,7 @@ async function loadVehicleDetailsView(vehicleId) {
           <td>${p.issue_date && p.expiry_date ? `${p.issue_date} to ${p.expiry_date}` : '<span style="color: var(--text-light); font-style: italic;">Pending Review</span>'}</td>
           <td><span class="badge ${getStatusBadgeClass(p.permit_status)}">${p.permit_status}</span></td>
           <td style="max-width: 200px; font-size: 0.825rem; color: var(--text-muted);">${escapeHTML(p.remarks || '-')}</td>
-          <td><button class="btn btn-outline btn-sm" onclick="navigateTo('permit-pass', { permitId: ${p.permit_id} })">View Pass</button></td>
+          <td><button class="btn btn-outline btn-sm" onclick="openPassCardModal(${p.permit_id})">View Pass</button></td>
         `;
         hTable.appendChild(tr);
       });
@@ -648,7 +648,7 @@ async function loadPermits() {
         <td><span class="badge ${getStatusBadgeClass(p.permit_status)}">${p.permit_status}</span></td>
         <td>
           <div class="table-actions">
-            <button class="btn btn-outline btn-sm" onclick="navigateTo('permit-pass', { permitId: ${p.permit_id} })">Pass Card</button>
+            <button class="btn btn-outline btn-sm" onclick="openPassCardModal(${p.permit_id})">Pass Card</button>
             ${p.permit_status === 'PENDING' ? `<button class="btn btn-warning btn-sm" onclick="navigateTo('admin-review')">Review</button>` : ''}
           </div>
         </td>
@@ -749,7 +749,7 @@ async function loadAdminReview() {
           <td><span class="badge badge-success">&#10004; ACTIVE</span></td>
           <td>
             <div class="table-actions">
-              <button class="btn btn-outline btn-sm" onclick="navigateTo('permit-pass', { permitId: ${p.permit_id} })">Pass Card</button>
+              <button class="btn btn-outline btn-sm" onclick="openPassCardModal(${p.permit_id})">Pass Card</button>
               <button class="btn btn-outline-danger btn-sm" onclick="openRevokeModal(${p.permit_id}, '${escapeHTML(p.registration_number)}', '${escapeHTML(p.zone_name)}')">Revoke</button>
             </div>
           </td>
@@ -882,7 +882,7 @@ async function renderSearchReport() {
         <td><span class="badge ${getStatusBadgeClass(p.permit_status)}">${p.permit_status}</span></td>
         <td>${p.issue_date && p.expiry_date ? `${p.issue_date} to ${p.expiry_date}` : 'Pending'}</td>
         <td>RS ${formatFee(p.permit_fee)}</td>
-        <td><button class="btn btn-outline btn-sm" onclick="navigateTo('permit-pass', { permitId: ${p.permit_id} })">Pass Card</button></td>
+        <td><button class="btn btn-outline btn-sm" onclick="openPassCardModal(${p.permit_id})">Pass Card</button></td>
       `;
       tbody.appendChild(tr);
     });
@@ -1617,10 +1617,10 @@ async function openViewPermitModal(permitId) {
     } else if (p.permit_status === 'ACTIVE') {
       const passBtn = document.createElement('button');
       passBtn.className = 'btn btn-primary btn-sm';
-      passBtn.innerHTML = '&#128424; Printable Pass Card';
+      passBtn.innerHTML = '&#128179; Pass Card';
       passBtn.onclick = () => {
         closeModal('modal-view-permit');
-        navigateTo('permit-pass', { permitId: p.permit_id });
+        openPassCardModal(p.permit_id);
       };
       actionsContainer.appendChild(passBtn);
     }
@@ -1628,6 +1628,55 @@ async function openViewPermitModal(permitId) {
     openModal('modal-view-permit');
   } catch (err) {
     showToast(`Error viewing permit details: ${err.message}`, 'danger');
+  }
+}
+
+// Pass Card Pop-up Modal Controller
+let currentPassCardPermitId = null;
+
+async function openPassCardModal(permitId) {
+  try {
+    const res = await fetch(`/api/permits/${permitId}`);
+    const p = await res.json();
+    if (!res.ok || p.error) throw new Error(p.error || 'Failed to fetch permit');
+
+    currentPassCardPermitId = p.permit_id;
+
+    document.getElementById('mpc_permit_num').textContent = `#${p.permit_id}`;
+    document.getElementById('mpc_permit_code').textContent = `#PK-${String(p.permit_id).padStart(5, '0')}`;
+
+    const badge = document.getElementById('mpc_status_badge');
+    badge.className = `badge ${getStatusBadgeClass(p.permit_status)}`;
+    badge.textContent = p.permit_status;
+
+    document.getElementById('mpc_zone_name').textContent = p.zone_name;
+    document.getElementById('mpc_location').textContent = p.location;
+    document.getElementById('mpc_registration').textContent = p.registration_number;
+    document.getElementById('mpc_model_type').textContent = `${p.model} • ${p.vehicle_type}`;
+
+    document.getElementById('mpc_owner_name').textContent = p.owner_name;
+    document.getElementById('mpc_owner_phone').textContent = p.phone_number;
+    document.getElementById('mpc_issue_date').textContent = p.issue_date || 'Pending';
+    document.getElementById('mpc_expiry_date').textContent = p.expiry_date || 'Pending Review';
+    document.getElementById('mpc_rate').textContent = `RS ${formatFee(p.permit_fee)}`;
+    document.getElementById('mpc_app_date').textContent = p.application_date || '-';
+
+    document.getElementById('mpc_sec_code').textContent = `SEC-VERIFY-${p.permit_id}-${p.registration_number}`;
+    document.getElementById('mpc_remarks').textContent = p.remarks || 'No remarks recorded.';
+
+    openModal('modal-pass-card');
+  } catch (err) {
+    showToast(`Error opening pass card: ${err.message}`, 'danger');
+  }
+}
+
+function printFromPassModal() {
+  if (currentPassCardPermitId) {
+    closeModal('modal-pass-card');
+    navigateTo('permit-pass', { permitId: currentPassCardPermitId });
+    setTimeout(() => {
+      window.print();
+    }, 300);
   }
 }
 

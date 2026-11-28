@@ -1293,6 +1293,91 @@
     </div>
   </div>
 
+  <!-- Pass Card Pop-up Modal -->
+  <div id="modal-pass-card" class="modal-backdrop">
+    <div class="modal" style="max-width: 600px;">
+      <div class="modal-header" style="background: #f8fafc; border-bottom: 1px solid var(--border);">
+        <div class="modal-title" style="display: flex; align-items: center; gap: 0.5rem;">
+          <span>&#128179;</span>
+          <span>Official Pass Card <strong id="mpc_permit_num" style="color: var(--primary); font-family: monospace;">#0</strong></span>
+        </div>
+        <button type="button" class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body" style="padding: 1.25rem;">
+        <div class="permit-pass-card" style="box-shadow: none; border: 1px solid var(--border); margin: 0 auto; max-width: 100%;">
+          <div class="permit-pass-header">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <div style="width: 38px; height: 38px; background: #2563eb; color: white; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.25rem;">P</div>
+              <div>
+                <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: #94a3b8;">OFFICIAL PASS</div>
+                <div style="font-size: 1.1rem; font-weight: 800;">VEHICLE PARKING PERMIT</div>
+              </div>
+            </div>
+            <div>
+              <span id="mpc_status_badge" class="badge badge-success" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">ACTIVE</span>
+            </div>
+          </div>
+
+          <div class="permit-pass-body">
+            <div style="text-align: center; margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 2px dashed #e2e8f0;">
+              <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">AUTHORIZED PARKING FACILITY</div>
+              <div id="mpc_zone_name" style="font-size: 1.4rem; font-weight: 900; color: #0f172a; margin-top: 0.2rem;">-</div>
+              <div style="font-size: 0.85rem; color: #64748b; margin-top: 0.2rem;">&#128205; <span id="mpc_location">-</span></div>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 1.25rem;">
+              <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase;">REGISTERED VEHICLE</div>
+              <div id="mpc_registration" style="font-family: monospace; font-size: 2rem; font-weight: 900; color: #2563eb; letter-spacing: 2px;">-</div>
+              <div id="mpc_model_type" style="font-size: 0.95rem; font-weight: 600; color: #334155;">-</div>
+            </div>
+
+            <div class="grid grid-cols-2" style="background: #f8fafc; border-radius: 8px; padding: 0.85rem; margin-bottom: 1.25rem; gap: 0.65rem; border: 1px solid #e2e8f0;">
+              <div>
+                <div style="font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase;">ISSUED TO</div>
+                <div id="mpc_owner_name" style="font-weight: 700; color: #0f172a; font-size: 0.9rem;">-</div>
+                <div id="mpc_owner_phone" style="font-size: 0.75rem; color: #64748b;">-</div>
+              </div>
+              <div>
+                <div style="font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase;">PERMIT NUMBER</div>
+                <div id="mpc_permit_code" style="font-weight: 800; font-family: monospace; color: #0f172a; font-size: 1rem;">-</div>
+              </div>
+              <div>
+                <div style="font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase;">VALID FROM</div>
+                <div id="mpc_issue_date" style="font-weight: 700; color: #0f172a; font-size: 0.9rem;">-</div>
+              </div>
+              <div>
+                <div style="font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase;">VALID UNTIL (EXPIRY)</div>
+                <div id="mpc_expiry_date" style="font-weight: 800; color: #059669; font-size: 0.95rem;">-</div>
+              </div>
+              <div>
+                <div style="font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase;">PERMIT FEE</div>
+                <div id="mpc_rate" style="font-weight: 700; color: #0f172a; font-size: 0.9rem;">-</div>
+              </div>
+              <div>
+                <div style="font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase;">APPLICATION DATE</div>
+                <div id="mpc_app_date" style="font-weight: 700; color: #0f172a; font-size: 0.9rem;">-</div>
+              </div>
+            </div>
+
+            <div style="background: #f1f5f9; border-radius: 8px; padding: 0.65rem; text-align: center; font-family: monospace; font-size: 0.8rem; letter-spacing: 2px; color: #475569; margin-bottom: 1rem; border: 1px dashed #cbd5e1;">
+              * <span id="mpc_sec_code"></span> *
+            </div>
+
+            <div style="font-size: 0.78rem; color: #64748b; line-height: 1.4;">
+              <strong>Permit Terms:</strong> Must be displayed on vehicle dashboard or presented upon request. Non-transferable. Remarks: <span id="mpc_remarks"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="background: #f8fafc; display: flex; justify-content: space-between; align-items: center;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="printFromPassModal()">
+          &#128424;&#65039; Print Official Pass
+        </button>
+        <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MySQL Review Management Modal -->
   <div id="modal-mysql-review" class="modal-backdrop">
     <div class="modal" style="max-width: 650px;">
