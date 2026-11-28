@@ -1,63 +1,156 @@
 /**
- * In-Browser Mock Database & API Fallback for Vehicle Parking Permit Registration System
- * Enables 100% interactive functionality on GitHub Pages, offline static hosts,
- * or when the Node.js / MySQL backend is not running.
+ * In-Browser Database & API Fallback for Vehicle Parking Permit Registration System
+ * Synchronized with the exact live MySQL database state at http://127.0.0.1:5000
  */
 (function () {
   const isStaticHost =
     window.location.hostname.endsWith('github.io') ||
     window.location.protocol === 'file:' ||
     window.location.port === '' ||
-    window.location.hostname === 'localhost' && window.location.port !== '5000';
+    (window.location.hostname === 'localhost' && window.location.port !== '5000');
 
   let activeMode = isStaticHost ? 'mock' : 'detect';
 
-  const STORAGE_KEY = 'park_permit_sys_db_v1';
+  const STORAGE_KEY = 'park_permit_sys_db_v3';
+
+  // Clear obsolete cached demo data from earlier tests
+  try {
+    localStorage.removeItem('parkpermit_mock_db');
+    localStorage.removeItem('park_permit_sys_db_v1');
+    localStorage.removeItem('park_permit_sys_db_v2');
+  } catch (e) {}
 
   function getTodayString() {
     return new Date().toISOString().split('T')[0];
   }
 
+  // Exact live data matching http://127.0.0.1:5000
   function getInitialData() {
-    const today = new Date();
-    const pastDays = (d) => new Date(today.getTime() - d * 86400000).toISOString().split('T')[0];
-    const futureDays = (d) => new Date(today.getTime() + d * 86400000).toISOString().split('T')[0];
-
     const owners = [
-      { owner_id: 1, owner_name: 'Prashant Gokak', phone_number: '+91.134567891', email: 'prashantgokak@gmail.com', address: '742 Evergreen Terrace, Hubballi', created_at: pastDays(60) },
-      { owner_id: 2, owner_name: 'Sophia Ramirez', phone_number: '+1-555-014-9923', email: 'sophia.ramirez@example.com', address: '1204 Elm Boulevard, Suite 3B, Chicago, IL', created_at: pastDays(45) },
-      { owner_id: 3, owner_name: 'David Chen', phone_number: '+1-555-018-7744', email: 'david.chen@example.com', address: '88 Orchard Way, Naperville, IL', created_at: pastDays(30) },
-      { owner_id: 4, owner_name: 'Fatima Al-Mansoor', phone_number: '+1-555-012-3388', email: 'fatima.mansoor@example.com', address: '305 Lakeview Heights, Evanston, IL', created_at: pastDays(25) },
-      { owner_id: 5, owner_name: 'Marcus Johnson', phone_number: '+1-555-017-5512', email: 'marcus.j@example.com', address: '510 Michigan Avenue, Apt 14D, Chicago, IL', created_at: pastDays(20) }
+      {
+        owner_id: 1,
+        owner_name: 'Prashant Gokak',
+        phone_number: '+91.134567891',
+        email: 'prashantgokak@gmail.com',
+        address: '742 Evergreen Terrace, Hubballi',
+        created_at: '2026-11-28 11:29:55'
+      },
+      {
+        owner_id: 7,
+        owner_name: 'ragav h',
+        phone_number: '7123456785',
+        email: 'shrinivas@gmail.com',
+        address: 'hubali',
+        created_at: '2026-11-28 11:51:31'
+      }
     ];
 
     const vehicles = [
-      { vehicle_id: 1, registration_number: 'IL-789-WXZ', vehicle_type: 'Sedan', model: 'Toyota Camry 2023', owner_id: 1 },
-      { vehicle_id: 2, registration_number: 'IL-442-KVB', vehicle_type: 'Electric Vehicle', model: 'Tesla Model 3 2024', owner_id: 1 },
-      { vehicle_id: 3, registration_number: 'IL-910-QWE', vehicle_type: 'SUV', model: 'Honda CR-V 2022', owner_id: 2 },
-      { vehicle_id: 4, registration_number: 'IL-338-PLM', vehicle_type: 'Motorcycle', model: 'Yamaha MT-07 2023', owner_id: 3 },
-      { vehicle_id: 5, registration_number: 'IL-551-ZZR', vehicle_type: 'Sedan', model: 'BMW 330i 2023', owner_id: 3 },
-      { vehicle_id: 6, registration_number: 'IL-204-TRK', vehicle_type: 'Truck', model: 'Ford F-150 2021', owner_id: 4 },
-      { vehicle_id: 7, registration_number: 'IL-678-VAN', vehicle_type: 'Van', model: 'Toyota Sienna 2022', owner_id: 5 },
-      { vehicle_id: 8, registration_number: 'IL-112-HYB', vehicle_type: 'SUV', model: 'Toyota RAV4 Hybrid 2024', owner_id: 5 }
+      {
+        vehicle_id: 1,
+        registration_number: 'IL-789-WXZ',
+        vehicle_type: 'Sedan',
+        model: 'Toyota Camry 2023',
+        owner_id: 1,
+        created_at: '2026-11-28 11:29:55'
+      },
+      {
+        vehicle_id: 2,
+        registration_number: 'IL-442-KVB',
+        vehicle_type: 'Electric Vehicle',
+        model: 'Tesla Model 3 2024',
+        owner_id: 1,
+        created_at: '2026-11-28 11:29:55'
+      },
+      {
+        vehicle_id: 11,
+        registration_number: 'KA-25-H1111',
+        vehicle_type: 'Truck',
+        model: 'tata',
+        owner_id: 7,
+        created_at: '2026-11-28 11:51:45'
+      }
     ];
 
     const zones = [
-      { zone_id: 1, zone_name: 'Inorbit Mall Hubballi', location: 'Building 4, North Campus (Covered Multi-Level)', capacity: 3, permit_fee: 150.00 },
-      { zone_id: 2, zone_name: 'U Mall hubballi', location: 'East Wing Tech Courtyard', capacity: 25, permit_fee: 75.00 },
-      { zone_id: 3, zone_name: 'Stellar Mall  Hubballi', location: 'Central Tower Underground Level B1', capacity: 10, permit_fee: 220.00 },
-      { zone_id: 4, zone_name: 'DMart - Hubballi', location: 'South Perimeter Gate 2', capacity: 50, permit_fee: 45.00 }
+      {
+        zone_id: 1,
+        zone_name: 'Inorbit Mall Hubballi',
+        location: 'Building 4, North Campus (Covered Multi-Level)',
+        capacity: 3,
+        permit_fee: 150.00
+      },
+      {
+        zone_id: 2,
+        zone_name: 'U Mall hubballi',
+        location: 'East Wing Tech Courtyard',
+        capacity: 25,
+        permit_fee: 75.00
+      },
+      {
+        zone_id: 3,
+        zone_name: 'Stellar Mall  Hubballi',
+        location: 'Central Tower Underground Level B1',
+        capacity: 10,
+        permit_fee: 220.00
+      },
+      {
+        zone_id: 4,
+        zone_name: 'DMart - Hubballi',
+        location: 'South Perimeter Gate 2',
+        capacity: 50,
+        permit_fee: 45.00
+      },
+      {
+        zone_id: 5,
+        zone_name: 'JS Micro Test Zone',
+        location: 'West Campus Rooftop',
+        capacity: 1,
+        permit_fee: 99.00
+      }
     ];
 
     const permits = [
-      { permit_id: 1, vehicle_id: 1, zone_id: 1, application_date: pastDays(20), issue_date: pastDays(18), expiry_date: futureDays(162), permit_status: 'ACTIVE', remarks: 'Approved for 6-month faculty term' },
-      { permit_id: 2, vehicle_id: 3, zone_id: 1, application_date: pastDays(10), issue_date: pastDays(8), expiry_date: futureDays(82), permit_status: 'ACTIVE', remarks: 'Quarterly resident permit approved' },
-      { permit_id: 3, vehicle_id: 4, zone_id: 2, application_date: pastDays(5), issue_date: pastDays(4), expiry_date: futureDays(56), permit_status: 'ACTIVE', remarks: 'Motorcycle bay designated' },
-      { permit_id: 4, vehicle_id: 2, zone_id: 1, application_date: pastDays(1), issue_date: null, expiry_date: null, permit_status: 'PENDING', remarks: 'Staff request for secondary electric vehicle' },
-      { permit_id: 5, vehicle_id: 6, zone_id: 2, application_date: getTodayString(), issue_date: null, expiry_date: null, permit_status: 'PENDING', remarks: 'Contractor vehicle access request' },
-      { permit_id: 6, vehicle_id: 7, zone_id: 3, application_date: pastDays(15), issue_date: null, expiry_date: null, permit_status: 'REJECTED', remarks: 'REJECTED: Oversized commercial van not permitted in Underground Level B1' },
-      { permit_id: 7, vehicle_id: 5, zone_id: 2, application_date: pastDays(120), issue_date: pastDays(118), expiry_date: pastDays(28), permit_status: 'EXPIRED', remarks: 'Term permit expired on schedule [System: Expired on schedule]' },
-      { permit_id: 8, vehicle_id: 8, zone_id: 4, application_date: pastDays(40), issue_date: pastDays(38), expiry_date: futureDays(50), permit_status: 'REVOKED', remarks: 'REVOKED: Unauthorized overnight trailer parking' }
+      {
+        permit_id: 1,
+        vehicle_id: 1,
+        zone_id: 1,
+        application_date: '2026-11-08',
+        issue_date: '2026-11-10',
+        expiry_date: '2027-05-09',
+        permit_status: 'ACTIVE',
+        remarks: 'Approved for 6-month faculty term'
+      },
+      {
+        permit_id: 2,
+        vehicle_id: 1,
+        zone_id: 1,
+        application_date: '2026-11-18',
+        issue_date: '2026-11-20',
+        expiry_date: '2027-02-18',
+        permit_status: 'ACTIVE',
+        remarks: 'Quarterly resident permit approved'
+      },
+      {
+        permit_id: 3,
+        vehicle_id: 2,
+        zone_id: 2,
+        application_date: '2026-11-23',
+        issue_date: '2026-11-24',
+        expiry_date: '2027-01-23',
+        permit_status: 'ACTIVE',
+        remarks: 'Motorcycle bay designated'
+      },
+      {
+        permit_id: 11,
+        vehicle_id: 11,
+        zone_id: 4,
+        application_date: '2026-11-28',
+        issue_date: null,
+        expiry_date: null,
+        permit_status: 'PENDING',
+        remarks: ''
+      }
     ];
 
     return { owners, vehicles, zones, permits };
@@ -98,21 +191,6 @@
     if (changed) saveDB(db);
   }
 
-  function updateBadgeIndicator(isMock) {
-    const badge = document.querySelector('.brand-badge');
-    if (badge) {
-      if (isMock) {
-        badge.innerHTML = '&#9889; Demo In-Browser DB';
-        badge.title = 'Running in client-side interactive storage mode (No backend required)';
-        badge.style.background = '#e0f2fe';
-        badge.style.color = '#0284c7';
-      } else {
-        badge.innerHTML = '&#128279; SQL Database';
-        badge.title = 'Connected to SQL Database (MySQL via port 3306)';
-      }
-    }
-  }
-
   function createJsonResponse(data, status = 200) {
     return new Response(JSON.stringify(data), {
       status,
@@ -141,9 +219,7 @@
       }
     }
 
-    updateBadgeIndicator(true);
-
-    // 1. GET /api/metrics
+    // 1. GET /api/metrics (matching server.js format exactly)
     if (path === '/api/metrics' && method === 'GET') {
       const today = getTodayString();
       const activeCount = db.permits.filter(p => p.permit_status === 'ACTIVE' && (!p.expiry_date || p.expiry_date >= today)).length;
@@ -160,20 +236,21 @@
           if (zone) totalRevenue += parseFloat(zone.permit_fee) || 0;
         }
       });
-      const occupancyPct = totalCap > 0 ? parseFloat(((activeCount / totalCap) * 100).toFixed(1)) : 0;
+      const occupancyRate = totalCap > 0 ? parseFloat(((activeCount / totalCap) * 100).toFixed(1)) : 0;
 
       return createJsonResponse({
-        total_permits: db.permits.length,
+        total_owners: db.owners.length,
+        total_vehicles: db.vehicles.length,
+        total_zones: db.zones.length,
         active_permits: activeCount,
         pending_permits: pendingCount,
         rejected_permits: rejectedCount,
         expired_permits: expiredCount,
         revoked_permits: revokedCount,
-        total_owners: db.owners.length,
-        total_vehicles: db.vehicles.length,
-        total_capacity: totalCap,
-        estimated_revenue: totalRevenue,
-        system_occupancy_pct: occupancyPct
+        total_permits: db.permits.length,
+        total_system_capacity: totalCap,
+        occupancy_rate: occupancyRate,
+        estimated_revenue: totalRevenue
       });
     }
 
@@ -191,7 +268,7 @@
           const cap = parseInt(z.capacity, 10);
           const fee = parseFloat(z.permit_fee);
           const avail = Math.max(0, cap - activeCount);
-          const pct = cap > 0 ? Math.min(100, Math.round((activeCount / cap) * 100)) : 0;
+          const pct = cap > 0 ? parseFloat(((activeCount / cap) * 100).toFixed(1)) : 0;
 
           let statusBadge = 'SPACES AVAILABLE';
           let statusClass = 'success';
@@ -209,8 +286,10 @@
             permit_fee: fee,
             active_count: activeCount,
             pending_count: pendingCount,
+            billed_permits_count: billedCount,
             available_slots: avail,
             occupancy_pct: pct,
+            is_full: avail === 0,
             total_revenue: billedCount * fee,
             status_badge: statusBadge,
             status_class: statusClass
@@ -401,7 +480,10 @@
         return {
           ...v,
           owner_name: owner ? owner.owner_name : 'Unknown',
+          phone_number: owner ? owner.phone_number : '',
+          email: owner ? owner.email : '',
           active_permit_id: activePermit ? activePermit.permit_id : null,
+          active_permit_status: activePermit ? activePermit.permit_status : null,
           active_zone_name: zone ? zone.zone_name : null,
           active_expiry_date: activePermit ? activePermit.expiry_date : null
         };
@@ -732,11 +814,4 @@
       return handleMockRequest(url, options);
     }
   };
-
-  // Run on page load
-  document.addEventListener('DOMContentLoaded', () => {
-    if (activeMode === 'mock') {
-      updateBadgeIndicator(true);
-    }
-  });
 })();
