@@ -716,7 +716,8 @@ async function loadAdminReview() {
           <td style="max-width: 200px; font-size: 0.85rem; color: var(--text-muted);">${escapeHTML(p.remarks || '-')}</td>
           <td>
             <div class="table-actions">
-              <button class="btn btn-primary btn-sm" onclick="openMysqlReviewModal(${p.permit_id}, '${escapeHTML(p.registration_number)}', '${escapeHTML(p.owner_name)}', '${escapeHTML(p.zone_name)}')">&#128279; MySQL Query</button>
+              <button class="btn btn-success btn-sm" onclick="openApproveModal(${p.permit_id}, '${escapeHTML(p.registration_number)}', '${escapeHTML(p.zone_name)}')">&#10004; Approve</button>
+              <button class="btn btn-danger btn-sm" onclick="openRejectModal(${p.permit_id}, '${escapeHTML(p.registration_number)}')">&#10006; Reject</button>
               <button class="btn btn-outline btn-sm" onclick="navigateTo('permit-pass', { permitId: ${p.permit_id} })">View</button>
             </div>
           </td>
@@ -1281,6 +1282,7 @@ function initModalListeners() {
         showToast(data.message, 'success');
         closeModal('modal-approve');
         loadAdminReview();
+        updatePendingBadgeCounter();
       } catch (err) {
         showToast(err.message, 'danger');
       }
@@ -1307,6 +1309,7 @@ function initModalListeners() {
         showToast(data.message, 'warning');
         closeModal('modal-reject');
         loadAdminReview();
+        updatePendingBadgeCounter();
       } catch (err) {
         showToast(err.message, 'danger');
       }
@@ -1614,7 +1617,7 @@ async function directApprovePermit(permitId, regNumber) {
 
     showToast(`Permit #${permitId} (${regNumber}) directly approved! Valid until ${expiryStr}.`, 'success');
     loadAdminReview();
-    updatePendingBadge();
+    updatePendingBadgeCounter();
   } catch (err) {
     showToast(`Approval failed: ${err.message}`, 'danger');
   }
@@ -1709,7 +1712,7 @@ async function runMysqlAction(action) {
     }
     closeModal('modal-mysql-review');
     loadAdminReview();
-    updatePendingBadge();
+    updatePendingBadgeCounter();
   } catch (err) {
     showToast(`Error executing in MySQL: ${err.message}`, 'danger');
   }
