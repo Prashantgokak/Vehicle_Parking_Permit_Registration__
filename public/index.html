@@ -1468,6 +1468,74 @@
     </div>
   </div>
 
+  <!-- View Vehicle Details Pop-up Modal -->
+  <div id="modal-view-vehicle" class="modal-backdrop">
+    <div class="modal" style="max-width: 720px;">
+      <div class="modal-header" style="background: #f8fafc; border-bottom: 1px solid var(--border);">
+        <div class="modal-title" style="display: flex; align-items: center; gap: 0.5rem;">
+          <span>&#128663;</span>
+          <span>Vehicle Details: <strong id="mvv_reg" style="color: var(--primary); font-family: monospace;">-</strong> <span id="mvv_id" style="font-size: 0.9rem; color: var(--text-muted); font-weight: normal;">(#0)</span></span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <span id="mvv_type_badge" class="badge badge-secondary">-</span>
+          <button type="button" class="modal-close">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body" style="padding: 1.25rem 1.5rem; max-height: 75vh; overflow-y: auto;">
+        <!-- Vehicle & Registered Owner Grid -->
+        <div class="grid grid-cols-2" style="gap: 1rem; margin-bottom: 1.25rem;">
+          <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.85rem 1rem;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.35rem;">&#128663; Vehicle Information</div>
+            <div style="font-size: 0.88rem; margin-bottom: 0.35rem;"><span style="color: var(--text-muted);">Plate / Reg #:</span> <strong id="mvv_plate" style="font-family: monospace; color: var(--primary);">-</strong></div>
+            <div style="font-size: 0.85rem; margin-bottom: 0.35rem;"><span style="color: var(--text-muted);">Model:</span> <strong id="mvv_model">-</strong></div>
+            <div style="font-size: 0.85rem;"><span style="color: var(--text-muted);">Vehicle Type:</span> <span id="mvv_type">-</span></div>
+          </div>
+
+          <div style="background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.85rem 1rem;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.35rem;">&#128100; Registered Owner</div>
+            <div style="font-size: 0.88rem; margin-bottom: 0.35rem;"><span style="color: var(--text-muted);">Name:</span> <strong id="mvv_owner_name">-</strong></div>
+            <div style="font-size: 0.85rem; margin-bottom: 0.35rem;"><span style="color: var(--text-muted);">Phone:</span> <span id="mvv_owner_phone">-</span></div>
+            <div style="font-size: 0.85rem; margin-bottom: 0.35rem;"><span style="color: var(--text-muted);">Email:</span> <span id="mvv_owner_email">-</span></div>
+            <div style="font-size: 0.85rem;"><span style="color: var(--text-muted);">Address:</span> <span id="mvv_owner_address">-</span></div>
+          </div>
+        </div>
+
+        <!-- Active Permit Status -->
+        <div style="margin-bottom: 1.25rem;">
+          <div style="font-size: 0.8rem; font-weight: 700; color: var(--dark); margin-bottom: 0.5rem;">&#128179; Active Permit Status</div>
+          <div id="mvv_active_permit_box"></div>
+        </div>
+
+        <!-- Permit History Section -->
+        <div>
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem; color: var(--dark);">&#128203; Permit History (<span id="mvv_history_count">0</span>)</h4>
+          <div class="table-responsive" style="border: 1px solid var(--border); border-radius: var(--radius-md);">
+            <table class="table" style="margin: 0; font-size: 0.85rem;">
+              <thead style="background: #f8fafc;">
+                <tr>
+                  <th>ID</th>
+                  <th>Parking Zone</th>
+                  <th>Applied On</th>
+                  <th>Validity Period</th>
+                  <th>Status</th>
+                  <th>Pass Card</th>
+                </tr>
+              </thead>
+              <tbody id="mvv_history_tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="background: #f8fafc; display: flex; justify-content: space-between; align-items: center;">
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-outline btn-sm" id="mvv_edit_btn">&#9998; Edit Vehicle</button>
+          <button type="button" class="btn btn-outline-danger btn-sm" id="mvv_delete_btn">&#128465; Delete</button>
+        </div>
+        <button type="button" class="btn btn-outline" data-modal-close>Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MySQL Review Management Modal -->
   <div id="modal-mysql-review" class="modal-backdrop">
     <div class="modal" style="max-width: 650px;">

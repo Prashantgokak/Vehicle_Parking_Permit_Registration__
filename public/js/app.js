@@ -320,7 +320,7 @@ async function loadOwnerDetailsView(ownerId) {
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>
-            <a href="#" onclick="navigateTo('vehicle-details', { vehicleId: ${v.vehicle_id} }); return false;" style="font-weight: 700; font-family: monospace; color: var(--primary);">
+            <a href="#" onclick="openVehicleViewModal(${v.vehicle_id}); return false;" style="font-weight: 700; font-family: monospace; color: var(--primary);">
               ${escapeHTML(v.registration_number)}
             </a>
           </td>
@@ -335,7 +335,7 @@ async function loadOwnerDetailsView(ownerId) {
           </td>
           <td>
             <div class="table-actions">
-              <button class="btn btn-outline btn-sm" onclick="navigateTo('vehicle-details', { vehicleId: ${v.vehicle_id} })">Details</button>
+              <button class="btn btn-outline btn-sm" onclick="openVehicleViewModal(${v.vehicle_id})">Details</button>
               ${!v.active_permit_id
                 ? `<button class="btn btn-primary btn-sm" onclick="openApplyModal(${v.vehicle_id}, ${owner.owner_id})">Apply</button>`
                 : `<button class="btn btn-outline-primary btn-sm" onclick="openPassCardModal(${v.active_permit_id})">Pass Card</button>`}
@@ -396,14 +396,14 @@ async function loadVehicles() {
       tr.innerHTML = `
         <td><strong>#${v.vehicle_id}</strong></td>
         <td>
-          <a href="#" onclick="navigateTo('vehicle-details', { vehicleId: ${v.vehicle_id} }); return false;" style="font-weight: 800; font-family: monospace; font-size: 1.05rem; color: var(--primary);">
+          <a href="#" onclick="openVehicleViewModal(${v.vehicle_id}); return false;" style="font-weight: 800; font-family: monospace; font-size: 1.05rem; color: var(--primary);">
             ${escapeHTML(v.registration_number)}
           </a>
         </td>
         <td><span class="badge badge-secondary">${escapeHTML(v.vehicle_type)}</span></td>
         <td><strong>${escapeHTML(v.model)}</strong></td>
         <td>
-          <a href="#" onclick="navigateTo('owner-details', { ownerId: ${v.owner_id} }); return false;">${escapeHTML(v.owner_name)}</a>
+          <a href="#" onclick="openOwnerViewModal(${v.owner_id}); return false;">${escapeHTML(v.owner_name)}</a>
           <div style="font-size: 0.8rem; color: var(--text-muted);">${escapeHTML(v.phone_number)}</div>
         </td>
         <td>
@@ -415,7 +415,7 @@ async function loadVehicles() {
         </td>
         <td>
           <div class="table-actions">
-            <button class="btn btn-outline btn-sm" onclick="navigateTo('vehicle-details', { vehicleId: ${v.vehicle_id} })">Details</button>
+            <button class="btn btn-outline btn-sm" onclick="openVehicleViewModal(${v.vehicle_id})">Details</button>
             <button class="btn btn-outline btn-sm" onclick="openVehicleModal(${v.vehicle_id})">Edit</button>
             ${!v.active_permit_id
               ? `<button class="btn btn-primary btn-sm" onclick="openApplyModal(${v.vehicle_id}, ${v.owner_id})">+ Apply</button>`
@@ -629,7 +629,7 @@ async function loadPermits() {
       tr.innerHTML = `
         <td><strong>#${p.permit_id}</strong></td>
         <td>
-          <a href="#" onclick="navigateTo('vehicle-details', { vehicleId: ${p.vehicle_id} }); return false;" style="font-weight: 800; font-family: monospace; color: var(--primary);">
+          <a href="#" onclick="openVehicleViewModal(${p.vehicle_id}); return false;" style="font-weight: 800; font-family: monospace; color: var(--primary);">
             ${escapeHTML(p.registration_number)}
           </a>
           <div style="font-size: 0.8rem; color: var(--text-muted);">${escapeHTML(p.model)}</div>
@@ -1768,6 +1768,104 @@ async function openOwnerViewModal(ownerId) {
     openModal('modal-view-owner');
   } catch (err) {
     showToast(`Error viewing owner details: ${err.message}`, 'danger');
+  }
+}
+
+// View Vehicle Details Pop-up Modal Controller
+async function openVehicleViewModal(vehicleId) {
+  try {
+    const res = await fetch(`/api/vehicles/${vehicleId}`);
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || 'Failed to fetch vehicle details');
+
+    const { vehicle, active_permit, history } = data;
+
+    document.getElementById('mvv_reg').textContent = vehicle.registration_number;
+    document.getElementById('mvv_id').textContent = `(#${vehicle.vehicle_id})`;
+    document.getElementById('mvv_type_badge').textContent = vehicle.vehicle_type || '-';
+
+    document.getElementById('mvv_plate').textContent = vehicle.registration_number;
+    document.getElementById('mvv_model').textContent = vehicle.model || '-';
+    document.getElementById('mvv_type').textContent = vehicle.vehicle_type || '-';
+
+    document.getElementById('mvv_owner_name').textContent = vehicle.owner_name || '-';
+    document.getElementById('mvv_owner_phone').textContent = vehicle.phone_number || '-';
+    document.getElementById('mvv_owner_email').textContent = vehicle.email || '-';
+    document.getElementById('mvv_owner_address').textContent = vehicle.address || '-';
+
+    const activeBox = document.getElementById('mvv_active_permit_box');
+    if (active_permit) {
+      activeBox.innerHTML = `
+        <div style="border: 2px solid var(--success); background: #f0fdf4; border-radius: var(--radius-md); padding: 0.9rem 1rem;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap;">
+            <div>
+              <span class="badge badge-success">&#10004; Currently Active Permit</span>
+              <div style="font-size: 1.05rem; font-weight: 800; margin-top: 0.35rem; color: #065f46;">
+                Permit #${active_permit.permit_id} • ${escapeHTML(active_permit.zone_name)}
+              </div>
+            </div>
+            <button type="button" class="btn btn-success btn-sm" onclick="closeModal('modal-view-vehicle'); openPassCardModal(${active_permit.permit_id})">
+              Pass Card &rarr;
+            </button>
+          </div>
+          <div class="grid grid-cols-3" style="font-size: 0.85rem; margin-top: 0.75rem; border-top: 1px dashed #bbf7d0; padding-top: 0.6rem; gap: 0.5rem;">
+            <div><span style="color: var(--text-muted);">Issue Date:</span> <strong>${active_permit.issue_date || '-'}</strong></div>
+            <div><span style="color: var(--text-muted);">Expiry Date:</span> <strong style="color: #065f46;">${active_permit.expiry_date || '-'}</strong></div>
+            <div><span style="color: var(--text-muted);">Location:</span> <strong>${escapeHTML(active_permit.location || '-')}</strong></div>
+          </div>
+        </div>
+      `;
+    } else {
+      activeBox.innerHTML = `
+        <div class="rule-callout info" style="margin-bottom: 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <div class="rule-callout-title">&#8505;&#65039; No Active Permit Assigned</div>
+            <p style="margin: 0; font-size: 0.85rem;">This vehicle does not currently hold an active parking permit.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('modal-view-vehicle'); openApplyModal(${vehicle.vehicle_id}, ${vehicle.owner_id})">
+            + Apply for Permit
+          </button>
+        </div>
+      `;
+    }
+
+    document.getElementById('mvv_history_count').textContent = history.length;
+    const hTbody = document.getElementById('mvv_history_tbody');
+    hTbody.innerHTML = '';
+    if (history.length === 0) {
+      hTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 1rem;">No permit records found for this vehicle.</td></tr>`;
+    } else {
+      history.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>#${p.permit_id}</strong></td>
+          <td>
+            <div><strong>${escapeHTML(p.zone_name)}</strong></div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">${escapeHTML(p.location || '')}</div>
+          </td>
+          <td>${p.application_date || '-'}</td>
+          <td>${p.issue_date && p.expiry_date ? `${p.issue_date} to ${p.expiry_date}` : '<span style="color: var(--text-light); font-style: italic;">Pending Review</span>'}</td>
+          <td><span class="badge ${getStatusBadgeClass(p.permit_status)}">${p.permit_status}</span></td>
+          <td>
+            <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('modal-view-vehicle'); openPassCardModal(${p.permit_id})">Pass Card</button>
+          </td>
+        `;
+        hTbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('mvv_edit_btn').onclick = () => {
+      closeModal('modal-view-vehicle');
+      openVehicleModal(vehicle.vehicle_id);
+    };
+    document.getElementById('mvv_delete_btn').onclick = () => {
+      closeModal('modal-view-vehicle');
+      confirmDeleteVehicle(vehicle.vehicle_id, vehicle.registration_number);
+    };
+
+    openModal('modal-view-vehicle');
+  } catch (err) {
+    showToast(`Error viewing vehicle details: ${err.message}`, 'danger');
   }
 }
 
