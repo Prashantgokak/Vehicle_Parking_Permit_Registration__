@@ -107,7 +107,7 @@ app.get('/api/owners', async (req, res) => {
       LEFT JOIN permits p ON v.vehicle_id = p.vehicle_id
       WHERE (? = '' OR o.owner_name LIKE ? OR o.email LIKE ? OR o.phone_number LIKE ?)
       GROUP BY o.owner_id
-      ORDER BY o.owner_id DESC
+      ORDER BY o.owner_id ASC
     `;
 
     const owners = await query(sql, [queryStr, searchParam, searchParam, searchParam]);
@@ -178,7 +178,7 @@ app.get('/api/owners/:id', async (req, res) => {
         AND (p.expiry_date IS NULL OR p.expiry_date >= ?)
       LEFT JOIN parking_zones z ON p.zone_id = z.zone_id
       WHERE v.owner_id = ?
-      ORDER BY v.vehicle_id DESC
+      ORDER BY v.vehicle_id ASC
     `;
     const vehicles = await query(vehiclesSql, [today, ownerId]);
 
@@ -195,7 +195,7 @@ app.get('/api/owners/:id', async (req, res) => {
       JOIN vehicles v ON p.vehicle_id = v.vehicle_id
       JOIN parking_zones z ON p.zone_id = z.zone_id
       WHERE v.owner_id = ?
-      ORDER BY p.permit_id DESC
+      ORDER BY p.permit_id ASC
     `;
     const permits = await query(permitsSql, [ownerId]);
 
@@ -271,7 +271,7 @@ app.get('/api/vehicles', async (req, res) => {
       LEFT JOIN parking_zones z ON p.zone_id = z.zone_id
       WHERE (? IS NULL OR v.owner_id = ?)
         AND (? = '' OR v.registration_number LIKE ? OR v.model LIKE ? OR v.vehicle_type LIKE ? OR o.owner_name LIKE ?)
-      ORDER BY v.vehicle_id DESC
+      ORDER BY v.vehicle_id ASC
     `;
 
     const vehicles = await query(sql, [
@@ -373,7 +373,7 @@ app.get('/api/vehicles/:id', async (req, res) => {
        FROM permits p
        JOIN parking_zones z ON p.zone_id = z.zone_id
        WHERE p.vehicle_id = ?
-       ORDER BY p.permit_id DESC`,
+       ORDER BY p.permit_id ASC`,
       [vehicleId]
     );
 
@@ -722,7 +722,7 @@ app.get('/api/permits', async (req, res) => {
         AND (? IS NULL OR p.application_date >= ?)
         AND (? IS NULL OR p.application_date <= ?)
         AND (? = '' OR CAST(p.permit_id AS CHAR) = ? OR v.registration_number LIKE ? OR o.owner_name LIKE ? OR o.phone_number LIKE ? OR o.email LIKE ? OR z.zone_name LIKE ?)
-      ORDER BY p.permit_id DESC
+      ORDER BY p.permit_id ASC
     `;
 
     const permits = await query(sql, [

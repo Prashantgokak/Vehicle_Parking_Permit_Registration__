@@ -261,6 +261,7 @@
 
       const result = db.zones
         .filter(z => !q || z.zone_name.toLowerCase().includes(q) || z.location.toLowerCase().includes(q))
+        .sort((a, b) => a.zone_id - b.zone_id)
         .map(z => {
           const activeCount = db.permits.filter(p => p.zone_id === z.zone_id && p.permit_status === 'ACTIVE' && (!p.expiry_date || p.expiry_date >= today)).length;
           const pendingCount = db.permits.filter(p => p.zone_id === z.zone_id && p.permit_status === 'PENDING').length;
@@ -373,6 +374,7 @@
       const q = (params.get('q') || '').toLowerCase();
       const result = db.owners
         .filter(o => !q || o.owner_name.toLowerCase().includes(q) || o.email.toLowerCase().includes(q) || o.phone_number.includes(q))
+        .sort((a, b) => a.owner_id - b.owner_id)
         .map(o => {
           const vCount = db.vehicles.filter(v => v.owner_id === o.owner_id).length;
           const pCount = db.permits.filter(p => {
@@ -398,7 +400,7 @@
       if (method === 'GET') {
         const owner = db.owners[index];
         const today = getTodayString();
-        const vehicles = db.vehicles.filter(v => v.owner_id === ownerId).map(v => {
+        const vehicles = db.vehicles.filter(v => v.owner_id === ownerId).sort((a, b) => a.vehicle_id - b.vehicle_id).map(v => {
           const activePermit = db.permits.find(p => p.vehicle_id === v.vehicle_id && p.permit_status === 'ACTIVE' && (!p.expiry_date || p.expiry_date >= today));
           const zone = activePermit ? db.zones.find(z => z.zone_id === activePermit.zone_id) : null;
           return {
@@ -412,7 +414,7 @@
         const ownerPermits = db.permits.filter(p => {
           const v = db.vehicles.find(veh => veh.vehicle_id === p.vehicle_id);
           return v && v.owner_id === ownerId;
-        }).map(p => {
+        }).sort((a, b) => a.permit_id - b.permit_id).map(p => {
           const v = db.vehicles.find(veh => veh.vehicle_id === p.vehicle_id);
           const z = db.zones.find(zone => zone.zone_id === p.zone_id);
           return {
@@ -475,7 +477,10 @@
         list = list.filter(v => v.registration_number.toLowerCase().includes(q) || v.model.toLowerCase().includes(q) || v.vehicle_type.toLowerCase().includes(q));
       }
 
-      const result = list.map(v => {
+      const result = list
+        .slice()
+        .sort((a, b) => a.vehicle_id - b.vehicle_id)
+        .map(v => {
         const owner = db.owners.find(o => o.owner_id === v.owner_id);
         const activePermit = db.permits.find(p => p.vehicle_id === v.vehicle_id && p.permit_status === 'ACTIVE' && (!p.expiry_date || p.expiry_date >= today));
         const zone = activePermit ? db.zones.find(z => z.zone_id === activePermit.zone_id) : null;
@@ -525,7 +530,7 @@
         const activePermit = db.permits.find(p => p.vehicle_id === vehicleId && p.permit_status === 'ACTIVE' && (!p.expiry_date || p.expiry_date >= today));
         const zone = activePermit ? db.zones.find(z => z.zone_id === activePermit.zone_id) : null;
 
-        const history = db.permits.filter(p => p.vehicle_id === vehicleId).map(p => {
+        const history = db.permits.filter(p => p.vehicle_id === vehicleId).sort((a, b) => a.permit_id - b.permit_id).map(p => {
           const z = db.zones.find(zone => zone.zone_id === p.zone_id);
           return {
             ...p,
@@ -605,7 +610,10 @@
       if (dateFrom) list = list.filter(p => p.application_date >= dateFrom);
       if (dateTo) list = list.filter(p => p.application_date <= dateTo);
 
-      const result = list.map(p => {
+      const result = list
+        .slice()
+        .sort((a, b) => a.permit_id - b.permit_id)
+        .map(p => {
         const v = db.vehicles.find(veh => veh.vehicle_id === p.vehicle_id) || {};
         const o = db.owners.find(owner => owner.owner_id === v.owner_id) || {};
         const z = db.zones.find(zone => zone.zone_id === p.zone_id) || {};
