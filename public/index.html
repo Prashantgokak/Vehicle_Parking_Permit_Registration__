@@ -1599,23 +1599,27 @@
           <span>Admin Portal Login</span>
         </div>
       </div>
-      <form id="login_form" onsubmit="handleLoginSubmit(event)">
+      <form id="login_form" onsubmit="handleLoginSubmit(event)" autocomplete="off">
         <div class="modal-body" style="padding: 1.5rem;">
           <div style="text-align: center; margin-bottom: 1.25rem;">
             <div style="width: 48px; height: 48px; border-radius: 50%; background: #e0e7ff; color: var(--primary); display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; margin-bottom: 0.5rem;">P</div>
             <h3 style="margin: 0; font-size: 1.15rem; color: var(--dark);">ParkPermitSys Admin</h3>
-            <p style="margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--text-muted);">Sign in with administrator credentials.</p>
+            <p style="margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--text-muted);">Enter your details to sign in.</p>
           </div>
           <div class="form-group" style="margin-bottom: 1rem;">
-            <label class="form-label">Username</label>
-            <input type="text" id="login_username" class="form-control" value="admin" required placeholder="admin">
+            <label class="form-label">Username <span class="required">*</span></label>
+            <input type="text" id="login_username" class="form-control" required placeholder="Enter your username" autocomplete="off">
           </div>
           <div class="form-group" style="margin-bottom: 1rem;">
-            <label class="form-label">Password</label>
-            <input type="password" id="login_password" class="form-control" value="admin123" required placeholder="admin123">
+            <label class="form-label">Password <span class="required">*</span></label>
+            <div style="position: relative; display: flex; align-items: center;">
+              <input type="password" id="login_password" class="form-control" required minlength="8" placeholder="Min 8 characters (letters &amp; numbers)" autocomplete="new-password" style="padding-right: 3.5rem;">
+              <button type="button" id="login_toggle_pass_btn" onclick="toggleLoginPasswordVisibility()" style="position: absolute; right: 0.6rem; background: none; border: none; color: var(--text-muted); font-size: 0.8rem; font-weight: 600; cursor: pointer;">Show</button>
+            </div>
           </div>
+          <div id="login_error_msg" style="display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 0.6rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.8rem; margin-bottom: 0.75rem;"></div>
           <div style="background: #f1f5f9; padding: 0.6rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.78rem; color: var(--text-muted);">
-            <span>&#128273; Default Credentials: <strong>admin</strong> / <strong>admin123</strong></span>
+            <span>&#128274; Password must be at least <strong>8 characters</strong> long and include both <strong>letters and numbers</strong>.</span>
           </div>
         </div>
         <div class="modal-footer" style="padding: 1rem 1.5rem; background: #f8fafc;">

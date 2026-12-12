@@ -1116,17 +1116,21 @@ function initModalListeners() {
     });
   });
 
-  // Close modal when clicking backdrop
+  // Close modal when clicking backdrop (except mandatory login modal)
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
     backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) backdrop.classList.remove('active');
+      if (e.target === backdrop && backdrop.id !== 'modal-login') {
+        backdrop.classList.remove('active');
+      }
     });
   });
 
-  // Escape key closes modal
+  // Escape key closes modal (except mandatory login modal)
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      document.querySelectorAll('.modal-backdrop.active').forEach(m => m.classList.remove('active'));
+      document.querySelectorAll('.modal-backdrop.active').forEach(m => {
+        if (m.id !== 'modal-login') m.classList.remove('active');
+      });
     }
   });
 
@@ -1872,27 +1876,83 @@ async function openVehicleViewModal(vehicleId) {
 let currentMysqlPermit = null;
 
 // Authentication & Logout Handler
+function openLoginModal() {
+  const userInput = document.getElementById('login_username');
+  const passInput = document.getElementById('login_password');
+  const errorBox = document.getElementById('login_error_msg');
+  const toggleBtn = document.getElementById('login_toggle_pass_btn');
+
+  if (userInput) userInput.value = '';
+  if (passInput) {
+    passInput.value = '';
+    passInput.type = 'password';
+  }
+  if (toggleBtn) toggleBtn.textContent = 'Show';
+  if (errorBox) {
+    errorBox.textContent = '';
+    errorBox.style.display = 'none';
+  }
+  openModal('modal-login');
+}
+
+function toggleLoginPasswordVisibility() {
+  const passInput = document.getElementById('login_password');
+  const toggleBtn = document.getElementById('login_toggle_pass_btn');
+  if (!passInput || !toggleBtn) return;
+
+  if (passInput.type === 'password') {
+    passInput.type = 'text';
+    toggleBtn.textContent = 'Hide';
+  } else {
+    passInput.type = 'password';
+    toggleBtn.textContent = 'Show';
+  }
+}
+
 function initAuth() {
   const isLoggedOut = localStorage.getItem('park_permit_logged_out') === 'true';
   if (isLoggedOut) {
-    openModal('modal-login');
+    openLoginModal();
   }
 }
 
 function handleLogout() {
   localStorage.setItem('park_permit_logged_out', 'true');
   showToast('You have been logged out of the administrator portal.', 'info');
-  openModal('modal-login');
+  openLoginModal();
 }
 
 function handleLoginSubmit(event) {
   event.preventDefault();
   const user = document.getElementById('login_username').value.trim();
-  const pass = document.getElementById('login_password').value.trim();
+  const pass = document.getElementById('login_password').value;
+  const errorBox = document.getElementById('login_error_msg');
 
-  if (!user || !pass) {
-    showToast('Please enter username and password.', 'warning');
+  const showLoginError = (msg) => {
+    if (errorBox) {
+      errorBox.textContent = msg;
+      errorBox.style.display = 'block';
+    }
+    showToast(msg, 'warning');
+  };
+
+  if (!user) {
+    showLoginError('Please enter your username.');
     return;
+  }
+
+  const hasMinLength = pass.length >= 8;
+  const hasLetters = /[A-Za-z]/.test(pass);
+  const hasDigits = /[0-9]/.test(pass);
+
+  if (!hasMinLength || !hasLetters || !hasDigits) {
+    showLoginError('Password must be at least 8 characters long and include both letters and numbers.');
+    return;
+  }
+
+  if (errorBox) {
+    errorBox.textContent = '';
+    errorBox.style.display = 'none';
   }
 
   localStorage.removeItem('park_permit_logged_out');
