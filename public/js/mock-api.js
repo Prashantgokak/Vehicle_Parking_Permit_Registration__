@@ -11,11 +11,11 @@
 
   let activeMode = isStaticHost ? 'mock' : 'detect';
 
-  const STORAGE_KEY = 'park_permit_sys_db_v5';
+  const STORAGE_KEY = 'park_permit_sys_db_v6';
 
   // Clear obsolete cached demo data from earlier versions
   try {
-    ['parkpermit_mock_db', 'park_permit_sys_db_v1', 'park_permit_sys_db_v2', 'park_permit_sys_db_v3', 'park_permit_sys_db_v4'].forEach(k => {
+    ['parkpermit_mock_db', 'park_permit_sys_db_v1', 'park_permit_sys_db_v2', 'park_permit_sys_db_v3', 'park_permit_sys_db_v4', 'park_permit_sys_db_v5'].forEach(k => {
       localStorage.removeItem(k);
     });
   } catch (e) {}
@@ -34,6 +34,38 @@
         email: 'prashantgokak@gmail.com',
         address: '742 Evergreen Terrace, Hubballi',
         created_at: '2026-11-28 11:29:55'
+      },
+      {
+        owner_id: 2,
+        owner_name: 'Manikant',
+        phone_number: '+91-9845011223',
+        email: 'manikant@gmail.com',
+        address: 'Vidyanagar, Hubballi',
+        created_at: '2026-12-19 09:53:14'
+      },
+      {
+        owner_id: 3,
+        owner_name: 'Prem',
+        phone_number: '+91-9845022334',
+        email: 'prem@gmail.com',
+        address: 'Keshwapur, Hubballi',
+        created_at: '2026-12-19 09:53:14'
+      },
+      {
+        owner_id: 4,
+        owner_name: 'Chetan',
+        phone_number: '+91-9845033445',
+        email: 'chetan@gmail.com',
+        address: 'Gokul Road, Hubballi',
+        created_at: '2026-12-19 09:53:14'
+      },
+      {
+        owner_id: 5,
+        owner_name: 'Sumit',
+        phone_number: '+91-9845044556',
+        email: 'sumit@gmail.com',
+        address: 'Deshpande Nagar, Hubballi',
+        created_at: '2026-12-19 09:53:14'
       },
       {
         owner_id: 7,
@@ -61,6 +93,38 @@
         model: 'Tesla Model 3 2024',
         owner_id: 1,
         created_at: '2026-11-28 11:29:55'
+      },
+      {
+        vehicle_id: 3,
+        registration_number: 'KA-25-M1023',
+        vehicle_type: 'SUV',
+        model: 'Honda CR-V 2022',
+        owner_id: 2,
+        created_at: '2026-12-19 09:53:14'
+      },
+      {
+        vehicle_id: 4,
+        registration_number: 'KA-25-P2045',
+        vehicle_type: 'Motorcycle',
+        model: 'Yamaha MT-07 2023',
+        owner_id: 3,
+        created_at: '2026-12-19 09:53:14'
+      },
+      {
+        vehicle_id: 5,
+        registration_number: 'KA-25-C3067',
+        vehicle_type: 'Sedan',
+        model: 'Hyundai Verna 2023',
+        owner_id: 4,
+        created_at: '2026-12-19 09:53:14'
+      },
+      {
+        vehicle_id: 6,
+        registration_number: 'KA-25-S4089',
+        vehicle_type: 'Sedan',
+        model: 'Honda City 2024',
+        owner_id: 5,
+        created_at: '2026-12-19 09:53:14'
       },
       {
         vehicle_id: 11,
@@ -142,9 +206,19 @@
         remarks: 'Motorcycle bay designated'
       },
       {
-        permit_id: 11,
-        vehicle_id: 11,
+        permit_id: 4,
+        vehicle_id: 5,
         zone_id: 4,
+        application_date: '2026-11-28',
+        issue_date: null,
+        expiry_date: null,
+        permit_status: 'PENDING',
+        remarks: ''
+      },
+      {
+        permit_id: 5,
+        vehicle_id: 6,
+        zone_id: 3,
         application_date: '2026-11-28',
         issue_date: null,
         expiry_date: null,
