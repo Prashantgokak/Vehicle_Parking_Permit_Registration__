@@ -701,27 +701,27 @@ app.get('/api/permits', async (req, res) => {
     const sql = `
       SELECT
         p.*,
-        v.registration_number,
-        v.vehicle_type,
-        v.model,
-        o.owner_id,
-        o.owner_name,
-        o.phone_number,
-        o.email,
-        o.address,
-        z.zone_name,
-        z.location,
-        z.permit_fee
+        COALESCE(v.registration_number, CONCAT('Vehicle #', p.vehicle_id)) AS registration_number,
+        COALESCE(v.vehicle_type, '-') AS vehicle_type,
+        COALESCE(v.model, 'Unlinked Vehicle') AS model,
+        COALESCE(o.owner_id, 0) AS owner_id,
+        COALESCE(o.owner_name, 'Unlinked Owner') AS owner_name,
+        COALESCE(o.phone_number, '') AS phone_number,
+        COALESCE(o.email, '') AS email,
+        COALESCE(o.address, '') AS address,
+        COALESCE(z.zone_name, CONCAT('Zone #', p.zone_id)) AS zone_name,
+        COALESCE(z.location, '-') AS location,
+        COALESCE(z.permit_fee, 0) AS permit_fee
       FROM permits p
-      JOIN vehicles v ON p.vehicle_id = v.vehicle_id
-      JOIN owners o ON v.owner_id = o.owner_id
-      JOIN parking_zones z ON p.zone_id = z.zone_id
+      LEFT JOIN vehicles v ON p.vehicle_id = v.vehicle_id
+      LEFT JOIN owners o ON v.owner_id = o.owner_id
+      LEFT JOIN parking_zones z ON p.zone_id = z.zone_id
       WHERE (? IS NULL OR p.permit_status = ?)
         AND (? IS NULL OR p.zone_id = ?)
         AND (? IS NULL OR p.vehicle_id = ?)
         AND (? IS NULL OR p.application_date >= ?)
         AND (? IS NULL OR p.application_date <= ?)
-        AND (? = '' OR CAST(p.permit_id AS CHAR) = ? OR v.registration_number LIKE ? OR o.owner_name LIKE ? OR o.phone_number LIKE ? OR o.email LIKE ? OR z.zone_name LIKE ?)
+        AND (? = '' OR CAST(p.permit_id AS CHAR) = ? OR COALESCE(v.registration_number, '') LIKE ? OR COALESCE(o.owner_name, '') LIKE ? OR COALESCE(o.phone_number, '') LIKE ? OR COALESCE(o.email, '') LIKE ? OR COALESCE(z.zone_name, '') LIKE ?)
       ORDER BY p.permit_id ASC
     `;
 
@@ -754,21 +754,21 @@ app.get('/api/permits/:id', async (req, res) => {
     const sql = `
       SELECT
         p.*,
-        v.registration_number,
-        v.vehicle_type,
-        v.model,
-        o.owner_id,
-        o.owner_name,
-        o.phone_number,
-        o.email,
-        o.address,
-        z.zone_name,
-        z.location,
-        z.permit_fee
+        COALESCE(v.registration_number, CONCAT('Vehicle #', p.vehicle_id)) AS registration_number,
+        COALESCE(v.vehicle_type, '-') AS vehicle_type,
+        COALESCE(v.model, 'Unlinked Vehicle') AS model,
+        COALESCE(o.owner_id, 0) AS owner_id,
+        COALESCE(o.owner_name, 'Unlinked Owner') AS owner_name,
+        COALESCE(o.phone_number, '') AS phone_number,
+        COALESCE(o.email, '') AS email,
+        COALESCE(o.address, '') AS address,
+        COALESCE(z.zone_name, CONCAT('Zone #', p.zone_id)) AS zone_name,
+        COALESCE(z.location, '-') AS location,
+        COALESCE(z.permit_fee, 0) AS permit_fee
       FROM permits p
-      JOIN vehicles v ON p.vehicle_id = v.vehicle_id
-      JOIN owners o ON v.owner_id = o.owner_id
-      JOIN parking_zones z ON p.zone_id = z.zone_id
+      LEFT JOIN vehicles v ON p.vehicle_id = v.vehicle_id
+      LEFT JOIN owners o ON v.owner_id = o.owner_id
+      LEFT JOIN parking_zones z ON p.zone_id = z.zone_id
       WHERE p.permit_id = ?
     `;
 
@@ -925,6 +925,9 @@ app.post('/api/permits/:id/approve', async (req, res) => {
 
     // Re-verify Zone Capacity
     const [zoneRows] = await db.query('SELECT * FROM parking_zones WHERE zone_id = ?', [permit.zone_id]);
+    if (zoneRows.length === 0) {
+      return res.status(404).json({ error: 'Selected parking zone no longer exists.' });
+    }
     const zone = zoneRows[0];
 
     const [countRows] = await db.query(
